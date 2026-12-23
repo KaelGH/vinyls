@@ -1,0 +1,63 @@
+name: Vinyls
+options:
+  bundleIdPrefix: app.vinyls
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    DEVELOPMENT_TEAM: FHQ4ZA79BR
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Vinyls:
+    type: application
+    platform: iOS
+    sources: [Vinyls]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.vinyls.Vinyls
+        PRODUCT_NAME: Vinyls
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Vinyls
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconCream AppIconBlue AppIconSplatter AppIconGreen"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+  VinylsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [VinylsTests]
+    dependencies:
+      - target: Vinyls
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.vinyls.VinylsTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Vinyls.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Vinyls"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Vinyls:
+    build:
+      targets:
+        Vinyls: all
+        VinylsTests: [test]
+    test:
+      targets: [VinylsTests]

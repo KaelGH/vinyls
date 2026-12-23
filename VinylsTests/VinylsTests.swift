@@ -1,0 +1,338 @@
+import Foundation
+import SwiftUI
+import UIKit
+import Testing
+@testable import Vinyls
+
+struct SupportColorParserTests {
+    @Test func blackOrMissingTextGivesStandardDiscs() {
+        #expect(SupportColorParser.discs(from: nil, count: 2) == [.standard, .standard])
+        #expect(SupportColorParser.discs(from: "180g black vinyl", count: 1) == [.standard])
+    }
+
+    @Test func singleColorAppliesToEveryDisc() {
+        let discs = SupportColorParser.discs(from: "Translucent green vinyl", count: 2)
+        #expect(discs.count == 2)
+        #expect(discs.allSatisfy { $0.color == RGBColor(hex: 0x30B94A) && $0.isTranslucent })
+    }
+
+    @Test func splatterUsesSecondColorAsAccent() {
+        let disc = SupportColorParser.discs(from: "red & yellow splatter", count: 1)[0]
+        #expect(disc.color == RGBColor(hex: 0xF21E1D))
+        #expect(disc.splatter == RGBColor(hex: 0xFFD60A))
+    }
+
+    @Test func oneColorPerDiscOnMultiDiscReleases() {
+        let discs = SupportColorParser.discs(from: "gold, red and green vinyl", count: 3)
+        #expect(discs.map(\.color) == [RGBColor(hex: 0xFFC95E), RGBColor(hex: 0xF21E1D), RGBColor(hex: 0x30B94A)])
+    }
+
+    @Test func splatterWithoutNamedColorsUsesCoverPalette() {
+        let red = RGBColor(0.9, 0.2, 0.1), orange = RGBColor(0.95, 0.5, 0.1), yellow = RGBColor(1, 0.9, 0.2)
+        let edition = SupportColorParser.edition(from: "Fire Splatter")
+        #expect(edition.isSplatter && edition.colors.isEmpty)
+
+        let disc = SupportColorParser.discs(from: "Fire Splatter", count: 2, coverPalette: [red, orange, yellow])[1]
+        #expect(disc.color == red)
+        #expect(disc.splatter == yellow) // most distinct from the background
+    }
+
+    @Test func singleHueCoverGetsCompanionSplatter() {
+        // Measured on the real "Minecraft – Volume Beta" cover: two close oranges only.
+        let palette = [RGBColor(0.92, 0.34, 0.02), RGBColor(0.92, 0.49, 0.01)]
+        let disc = SupportColorParser.discs(from: "Fire Splatter", count: 2, coverPalette: palette)[0]
+        #expect(disc.color == palette[0])
+        let splatter = try! #require(disc.splatter)
+        #expect(splatter.hsv.value == 1)
+        #expect(splatter.green > 0.6 && splatter.blue < 0.3) // warm yellow-orange, not white
+    }
+
+    @Test func splatterWithoutAnyColorStillSplatters() {
+        let disc = SupportColorParser.discs(from: "Splatter", count: 1)[0]
+        #expect(disc.splatter == SupportColorParser.defaultSplatter)
+    }
+
+    @Test func oneNamedColorPlusCoverAccent() {
+        let blue = RGBColor(0.1, 0.3, 1)
+        let disc = SupportColorParser.discs(from: "white splatter", count: 1, coverPalette: [blue])[0]
+        #expect(disc.color == RGBColor(hex: 0xEDEBE6))
+        #expect(disc.splatter == blue)
+    }
+
+    @Test func coloredVinylWithoutNameUsesCover() {
+        let pink = RGBColor(0.9, 0.3, 0.8)
+        #expect(SupportColorParser.discs(from: "Colored vinyl", count: 1, coverPalette: [pink])[0].color == pink)
+    }
+
+    @Test func coverPaletteFindsDominantHues() throws {
+        // 2 vertical bands: red and blue.
+        let size = 20
+        let context = try #require(CGContext(
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 12, height: size))
+        context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+        context.fill(CGRect(x: 12, y: 0, width: 8, height: size))
+        let cgImage = try #require(context.makeImage())
+        let data = try #require(UIImage(cgImage: cgImage).pngData())
+
+        let palette = CoverPalette.colors(from: data)
+        #expect(palette.count >= 2) // two hue families (+ optional highlight)
+        #expect(palette[0].red > 0.8 && palette[0].blue < 0.2)
+        #expect(palette[1].blue > 0.8 && palette[1].red < 0.2)
+    }
+
+    @Test func frenchColorsAreRecognized() {
+        #expect(SupportColorParser.discs(from: "vinyle bleu transparent", count: 1)[0].color == RGBColor(hex: 0x1F4BFF))
+    }
+}
+
+struct ColorConversionTests {
+    @Test func pickedColorsAreStoredInDisplayP3() {
+        let picked = RGBColor(RGBColor(hex: 0xF21E1D).swiftUIColor)
+        #expect(picked.isDisplayP3 == true)
+        // Stable once in P3.
+        #expect(RGBColor(picked.swiftUIColor).distance(to: picked) < 0.01)
+    }
+
+    @Test func wideGamutRedIsNotClippedToSRGB() {
+        let p3Red = RGBColor(Color(.displayP3, red: 1, green: 0, blue: 0))
+        #expect(p3Red.red > 0.99 && p3Red.green < 0.01 && p3Red.blue < 0.01)
+    }
+}
+
+struct MusicBrainzDecodingTests {
+    @Test func decodesSearchResult() throws {
+        let json = """
+        {"releases":[{"id":"abc","title":"Discovery","disambiguation":"red vinyl","date":"2021-02-26","country":"XE",
+        "barcode":"0190295","artist-credit":[{"name":"Daft Punk","artist":{"id":"a1","name":"Daft Punk","sort-name":"Daft Punk"}}],
+        "release-group":{"id":"rg1","primary-type":"Album"},
+        "media":[{"format":"12\\" Vinyl","track-count":7},{"format":"12\\" Vinyl","track-count":7}]}]}
+        """
+        let release = try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases[0]
+        #expect(release.format == .vinyl)
+        #expect(release.discCount == 2)
+        #expect(release.year == 2021)
+        #expect(release.artistName == "Daft Punk")
+        #expect(release.releaseGroup?.id == "rg1")
+    }
+
+    @Test func indexLetterFoldsDiacriticsAndDigits() {
+        #expect(Album.indexLetter(for: "Irène Drésel") == "I")
+        #expect(Album.indexLetter(for: "éric") == "E")
+        #expect(Album.indexLetter(for: "4x4=12") == "#")
+    }
+}
+
+// MARK: - Medium photos
+
+/// Draws a fake centered vinyl scan: white background, disc, label, optional blobs.
+private func discScan(disc: CGColor, label: CGColor = CGColor(srgbRed: 0.2, green: 0.5, blue: 0.9, alpha: 1),
+                      blobs: CGColor? = nil) -> Data {
+    let size = 400
+    let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: size, height: size))
+    context.setFillColor(disc)
+    context.fillEllipse(in: CGRect(x: 4, y: 4, width: size - 8, height: size - 8))
+    if let blobs {
+        context.setFillColor(blobs)
+        for angle in stride(from: 0.0, to: 2 * .pi, by: .pi / 6) {
+            let r = 140.0
+            context.fillEllipse(in: CGRect(x: 200 + cos(angle) * r - 22, y: 200 + sin(angle) * r - 22, width: 44, height: 44))
+        }
+    }
+    context.setFillColor(label)
+    context.fillEllipse(in: CGRect(x: 135, y: 135, width: 130, height: 130))
+    return UIImage(cgImage: context.makeImage()!).pngData()!
+}
+
+struct MediumPhotoAnalyzerTests {
+    @Test func blackVinylIsStandard() {
+        let result = MediumPhotoAnalyzer.analyze(discScan(disc: CGColor(srgbRed: 0.05, green: 0.05, blue: 0.06, alpha: 1)))
+        #expect(result.look == .standard)
+        #expect(result.label != nil)
+    }
+
+    @Test func blueVinylIsColoredBlue() throws {
+        let result = MediumPhotoAnalyzer.analyze(discScan(disc: CGColor(srgbRed: 0.1, green: 0.15, blue: 0.8, alpha: 1)))
+        let color = try #require(result.look?.color)
+        #expect(color.blue > 0.8 && color.red < 0.3)
+        #expect(result.look?.splatter == nil)
+    }
+
+    @Test func blobsOnBlackAreSplatter() throws {
+        let result = MediumPhotoAnalyzer.analyze(discScan(
+            disc: CGColor(srgbRed: 0.05, green: 0.05, blue: 0.05, alpha: 1),
+            blobs: CGColor(srgbRed: 0.95, green: 0.2, blue: 0.1, alpha: 1)
+        ))
+        #expect(result.look?.color == nil)
+        let splatter = try #require(result.look?.splatter)
+        #expect(splatter.red > 0.8 && splatter.blue < 0.3)
+    }
+
+    @Test func labelIsTheCenterCircle() throws {
+        let data = try #require(MediumPhotoAnalyzer.analyze(discScan(disc: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))).label)
+        let image = try #require(UIImage(data: data)?.cgImage)
+        #expect(image.width <= 160 && image.width == image.height)
+    }
+
+    @Test func nonSquarePhotosAreIgnored() {
+        let context = CGContext(data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let data = UIImage(cgImage: context.makeImage()!).pngData()!
+        #expect(MediumPhotoAnalyzer.analyze(data) == MediumPhotoAnalyzer.Result())
+    }
+}
+
+struct MediumPhotoSelectorTests {
+    private func medium(_ comment: String?) -> CAAImage {
+        CAAImage(types: ["Medium"], comment: comment, image: "https://x/\(comment ?? "none")", thumbnails: [:])
+    }
+
+    @Test func sideLettersMapToDiscs() {
+        #expect(MediumPhotoSelector.sideOffset("side A") == 0)
+        #expect(MediumPhotoSelector.sideOffset("Disc 2, Side C") == 2)
+        #expect(MediumPhotoSelector.sideOffset("B-side") == 1)
+        #expect(MediumPhotoSelector.sideOffset("label") == nil)
+    }
+
+    @Test func firstSideOfEachDiscIsPicked() {
+        let images = [medium("side B"), medium("side A"), medium("side D"), medium("side C"),
+                      CAAImage(types: ["Front"], comment: nil, image: "https://x/front", thumbnails: [:])]
+        let picked = MediumPhotoSelector.photos(for: 2, from: images).map { $0?.comment }
+        #expect(picked == ["side A", "side C"])
+    }
+
+    @Test func singlePhotoIsReusedOnEveryDisc() {
+        let picked = MediumPhotoSelector.photos(for: 3, from: [medium("side A")]).map { $0?.comment }
+        #expect(picked == ["side A", "side A", "side A"])
+    }
+}
+
+struct EditionPriorityTests {
+    @Test func namedColorsBeatPhotos() {
+        let discs = SupportColorParser.discs(from: "red vinyl", count: 1, photoLooks: [Disc(color: RGBColor(0, 0, 1))])
+        #expect(discs[0].color == RGBColor(hex: 0xF21E1D))
+    }
+
+    @Test func photosBeatSilentEdition() {
+        let blue = RGBColor(0.1, 0.2, 0.9)
+        let discs = SupportColorParser.discs(from: nil, count: 2, photoLooks: [Disc(color: blue), nil])
+        #expect(discs.map(\.color) == [blue, blue])
+    }
+
+    @Test func translucentTextAppliesToPhotoLook() {
+        let discs = SupportColorParser.discs(from: "clear", count: 1, photoLooks: [Disc(color: RGBColor(0.1, 0.2, 0.9))])
+        #expect(discs[0].isTranslucent)
+    }
+}
+
+struct SearchScopeTests {
+    @Test func vinylAndCDExcludeEachOther() {
+        #expect(SearchToken.suggestions(after: [.vinyl]) == [.collection, .artist])
+        #expect(SearchToken.suggestions(after: []) == SearchToken.allCases)
+    }
+
+    @Test func collectionTokenSkipsMusicBrainz() {
+        #expect(SearchScope(text: "daft", tokens: [.collection]).includesMusicBrainz == false)
+        #expect(SearchScope(text: "daft", tokens: [.vinyl]).includesMusicBrainz)
+    }
+
+    @Test func completionPrefersArtistStartingWithText() {
+        let albums = [(artist: "Daft Punk", title: "Random Access Memories"),
+                      (artist: "Daft Punk", title: "Daft Club"),
+                      (artist: "C418", title: "Minecraft")]
+        let best = CollectionCompletion.best(for: "daft", in: albums)
+        #expect(best == CollectionCompletion(kind: .artist, text: "Daft Punk", count: 2))
+        #expect(CollectionCompletion.best(for: "mine", in: albums)?.text == "Minecraft")
+        #expect(CollectionCompletion.best(for: "zzz", in: albums) == nil)
+    }
+
+    @Test func artistAndFormatShapeTheQuery() {
+        let query = MusicBrainzClient.luceneQuery("daft punk", format: .cd, artistOnly: true)
+        #expect(query == "artist:(daft punk) AND \(MusicBrainzClient.cdFormats)")
+    }
+}
+
+@Suite struct TrackListTests {
+    @Test func decodesTracksOfEveryMedium() throws {
+        let json = """
+        {"media": [
+          {"position": 1, "tracks": [{"number": "A1", "position": 1, "title": "Ki", "length": 87000},
+                                     {"number": "A2", "position": 2, "title": "Alpha", "length": null}]},
+          {"position": 2, "tracks": [{"position": 1, "title": "Biome Fest", "length": 369000}]}
+        ]}
+        """
+        let tracks = try JSONDecoder().decode(MBReleaseTracks.self, from: Data(json.utf8)).tracks
+        #expect(tracks.map(\.number) == ["A1", "A2", "1"])
+        #expect(tracks.map(\.disc) == [1, 1, 2])
+        #expect(tracks[0].duration == .seconds(87))
+        #expect(tracks[1].duration == nil)
+    }
+}
+
+@Suite struct MusicBrainzTrafficTests {
+    @Test func typedNumbersAreBarcodesOnlyWhenComplete() {
+        #expect(ReleaseLookup(input: "1989") == .text("1989"))
+        #expect(ReleaseLookup(input: "724386833051") == .barcode("724386833051")) // UPC-A, valid check digit
+        #expect(ReleaseLookup(input: "5099902894225") == .barcode("5099902894225")) // EAN-13
+        #expect(ReleaseLookup(input: "96385074") == .barcode("96385074")) // EAN-8, valid check digit
+        #expect(ReleaseLookup(input: "72438683") == .text("72438683")) // start of a UPC: wrong check digit
+        #expect(ReleaseLookup.isPartialBarcode("7243868"))
+        #expect(!ReleaseLookup.isPartialBarcode("1989"))
+        #expect(!ReleaseLookup.isPartialBarcode("724386833051"))
+    }
+
+    @Test func partialBarcodesAndShortQueriesSkipMusicBrainz() {
+        #expect(!SearchScope(text: "7243868").includesMusicBrainz)
+        #expect(!SearchScope(text: "da").includesMusicBrainz)
+        #expect(SearchScope(text: "daf").includesMusicBrainz)
+        #expect(SearchScope(text: "1989").includesMusicBrainz)
+    }
+
+    @Test func spacingAndCaseDontChangeTheOnlineSearch() {
+        #expect(SearchScope(text: "Daft  Punk ").onlineKey == SearchScope(text: "daft punk").onlineKey)
+        #expect(SearchScope(text: "daft punk", tokens: [.vinyl]).onlineKey != SearchScope(text: "daft punk").onlineKey)
+        #expect(MusicBrainzClient.luceneQuery(" Daft   Punk") == MusicBrainzClient.luceneQuery("daft punk"))
+    }
+
+    @Test func concurrentRequestsAreSpacedOneSecondApart() {
+        let start = ContinuousClock.now
+        var schedule = RequestSchedule(interval: .seconds(1), start: start)
+        // Three callers arriving at the same time each get their own slot.
+        let slots = (0..<3).map { _ in schedule.reserve(now: start) }
+        #expect(slots == [start, start + .seconds(1), start + .seconds(2)])
+        // A cancelled last request gives its slot back; a later one arriving late isn't delayed.
+        schedule.release(slots[2])
+        #expect(schedule.reserve(now: start) == start + .seconds(2))
+        #expect(schedule.reserve(now: start + .seconds(10)) == start + .seconds(10))
+    }
+
+    @Test func busyServerPausesEveryRequest() {
+        let start = ContinuousClock.now
+        var schedule = RequestSchedule(interval: .seconds(1), start: start)
+        schedule.pause(until: start + .seconds(5))
+        #expect(schedule.reserve(now: start) == start + .seconds(5))
+    }
+
+    @Test func searchResultsAreCachedForAWhile() throws {
+        let json = #"{"releases": [{"id": "r1", "title": "Discovery"}]}"#
+        let releases = try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases
+        let start = ContinuousClock.now
+        var cache = SearchCache(lifetime: .seconds(60), capacity: 2)
+        cache.store(releases, for: "a", now: start)
+        #expect(cache.releases(for: "a", now: start + .seconds(30))?.first?.id == "r1")
+        #expect(cache.releases(for: "a", now: start + .seconds(61)) == nil)
+        // Over capacity, the oldest entry goes.
+        cache.store(releases, for: "b", now: start + .seconds(1))
+        cache.store(releases, for: "c", now: start + .seconds(2))
+        #expect(cache.releases(for: "a", now: start + .seconds(3)) == nil)
+        #expect(cache.releases(for: "c", now: start + .seconds(3)) != nil)
+    }
+}

@@ -1,0 +1,141 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct VinylsApp: App {
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+        }
+        .modelContainer(for: Album.self)
+    }
+}
+
+enum AppTab: Hashable {
+    case collection, scan, search
+}
+
+/// Native iOS 26 tab bar: two destinations (Collection, Scan barcode) plus the detached
+/// search button in the bottom bar, as in Photos. Search is not a separate screen: it shows
+/// the collection list filtered live, followed by MusicBrainz records to add, opens the keyboard right away with the field just above
+/// it, and Cancel brings back the tab the user came from.
+struct RootView: View {
+    @State private var selection: AppTab = ProcessInfo.processInfo.arguments.contains("-lookup") ? .scan : .collection
+    @State private var lastDestination: AppTab = .collection
+    @State private var searchText = ""
+    @State private var searchTokens: [SearchToken] = []
+    @State private var isSearching = false
+    @Environment(\.modelContext) private var modelContext
+
+    /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types.
+    @State private var menuClosedFor: SearchScope?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var searchScope: SearchScope { SearchScope(text: searchText, tokens: searchTokens) }
+
+    /// Photos-style menu above the search field, once something is typed.
+    private var tokenMenu: some View {
+        let isVisible = isSearching && !searchScope.query.isEmpty && menuClosedFor != searchScope
+        // Only the menu's appearance is animated, not the field (see `pick`).
+        return ZStack {
+            if isVisible {
+                SearchTokenMenu(query: searchText, tokens: searchTokens) { pick($0) }
+                    // Like system menus, it stops growing at the first accessibility size so its
+                    // four rows still fit above the keyboard on a small iPhone.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.snappy, value: isVisible)
+    }
+
+    /// Field changes are not animated: the search field lays its text out after the tokens, and
+    /// changing both at once (or inside an animation) left the text under the token on device.
+    private func pick(_ suggestion: SearchSuggestion) {
+        switch suggestion {
+        case .collection(let completion):
+            // Search the collection for that artist / album (the full name is enough to match it,
+            // so one token keeps the field readable); a Vinyl or CD token stays.
+            let tokens = searchTokens.filter { $0.format != nil } + [.collection]
+            menuClosedFor = SearchScope(text: completion.text, tokens: tokens)
+            searchTokens = tokens
+            Task { @MainActor in searchText = completion.text }
+        case .scoped(let token):
+            searchTokens.append(token)
+            menuClosedFor = searchScope
+        }
+    }
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("Collection", systemImage: "music.note.square.stack.fill", value: .collection) {
+                NavigationStack {
+                    CollectionView(onScan: { selection = .scan })
+                        .containerBackground(Color.appBackground, for: .navigation)
+                }
+            }
+
+            Tab("Scan barcode", systemImage: "barcode.viewfinder", value: .scan) {
+                ScanView(isActive: selection == .scan, onSearch: { selection = .search }) { selection = .collection }
+            }
+
+            Tab(value: .search, role: .search) {
+                NavigationStack {
+                    CollectionView(search: searchScope, onScan: { selection = .scan })
+                        .containerBackground(Color.appBackground, for: .navigation)
+                        .safeAreaInset(edge: .bottom) { tokenMenu }
+                }
+                // Search context (My Collection, Vinyl, CD, Artist) shown as tokens at the start of the
+                // field, picked from `tokenMenu` above it.
+                .searchable(
+                    text: $searchText,
+                    tokens: $searchTokens,
+                    isPresented: $isSearching,
+                    prompt: "Albums, artists, barcodes"
+                ) { token in
+                    Label(token.label, systemImage: token.systemImage)
+                }
+                .onSubmit(of: .search) { menuClosedFor = searchScope }
+                .onChange(of: searchTokens) { SearchTokenFont.match() }
+                .onChange(of: dynamicTypeSize) { SearchTokenFont.match() }
+            }
+        }
+        // Mockups' "Backgrounds/Secondary" token (#1C1C1E in dark mode) as the app background, at the
+        // root: the navigation containers use it instead of their default black, and it is what shows
+        // through the translucent keyboard and bars (under the keyboard too).
+        .background(Color.appBackground, ignoresSafeAreaEdges: .all)
+        .tabViewSearchActivation(.searchTabSelection)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: selection) { _, tab in
+            if tab != .search { lastDestination = tab }
+        }
+        .onChange(of: isSearching) { _, searching in
+            // Cancel: leave search and return where the user was.
+            if !searching, selection == .search {
+                searchText = ""
+                searchTokens = []
+                menuClosedFor = nil
+                selection = lastDestination
+            }
+        }
+        .task {
+            #if DEBUG
+            await DemoData.importIfRequested(into: modelContext)
+            #endif
+            // Albums added offline get their cover, and albums imported before real labels existed
+            // get them, once, in the background.
+            await AlbumImporter.enrichMissingCovers(in: modelContext)
+            await AlbumImporter.enrichMissingMediumPhotos(in: modelContext)
+        }
+    }
+}
+
+extension Color {
+    /// App background. Light: the mockups' "Backgrounds/Secondary" token (system gray).
+    /// Dark: #121214, deeper than the system gray.
+    static let appBackground = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x12 / 255, green: 0x12 / 255, blue: 0x14 / 255, alpha: 1)
+            : .secondarySystemBackground
+    })
+}
