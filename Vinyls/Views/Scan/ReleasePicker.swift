@@ -2,9 +2,12 @@ import SwiftData
 import SwiftUI
 import UIKit
 
-/// Lists the MusicBrainz releases matching a barcode / text and adds the chosen one.
+/// Lists the MusicBrainz releases matching a barcode / text and adds the chosen one, or lets the
+/// user describe the record themselves when MusicBrainz doesn't know it.
 struct ReleasePicker: View {
     let lookup: ReleaseLookup
+    /// Opens the search tab: a scanned barcode MusicBrainz doesn't know may still be found by title.
+    var onSearch: (() -> Void)?
     var onImported: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -15,10 +18,12 @@ struct ReleasePicker: View {
     /// Release waiting for the user to say which format they own.
     @State private var choosingFormat: MBRelease?
     @State private var message: String?
+    @State private var loadingMore = false
+    @State private var addingManually = false
 
     private enum Phase {
         case loading
-        case loaded([MBRelease])
+        case loaded(ReleaseResults)
         case failed(String)
     }
 
@@ -41,6 +46,12 @@ struct ReleasePicker: View {
         }
         .task(id: lookup) { await load() }
         .presentationDetents([.medium, .large])
+        .sheet(isPresented: $addingManually) {
+            ManualAlbumForm(lookup: lookup) {
+                dismiss()
+                onImported()
+            }
+        }
     }
 
     @ViewBuilder
@@ -56,21 +67,44 @@ struct ReleasePicker: View {
                 Text(error)
             } actions: {
                 Button("Try Again") { Task { await load() } }
+                Button("Add Manually", systemImage: "square.and.pencil") { addingManually = true }
             }
-        case .loaded(let releases) where releases.isEmpty:
-            ContentUnavailableView(
-                "No Release Found",
-                systemImage: "questionmark.circle",
-                description: Text("MusicBrainz doesn't know this record yet.")
-            )
-        case .loaded(let releases):
-            List(releases) { release in
-                Button { choose(release) } label: {
-                    ReleaseRow(release: release, state: importing == release.id ? .importing : .available)
+        case .loaded(let results) where results.releases.isEmpty:
+            ContentUnavailableView {
+                Label("No Release Found", systemImage: "questionmark.circle")
+            } description: {
+                Text("MusicBrainz doesn't know this record yet. You can add it yourself, with a photo of its cover.")
+            } actions: {
+                if case .barcode = lookup, let onSearch {
+                    Button("Search by Title or Artist", systemImage: "magnifyingglass") {
+                        dismiss()
+                        onSearch()
+                    }
+                    .buttonStyle(.glassProminent)
+                    Button("Add Manually", systemImage: "square.and.pencil") { addingManually = true }
+                } else {
+                    Button("Add Manually", systemImage: "square.and.pencil") { addingManually = true }
+                        .buttonStyle(.glassProminent)
                 }
-                // List buttons tint their whole label with the accent color: keep text in label colors.
-                .foregroundStyle(.primary)
-                .disabled(importing != nil)
+            }
+        case .loaded(let results):
+            List {
+                Section {
+                    ForEach(results.releases) { release in
+                        Button { choose(release) } label: {
+                            ReleaseRow(release: release, state: importing == release.id ? .importing : .available)
+                        }
+                        // List buttons tint their whole label with the accent color: keep text in label colors.
+                        .foregroundStyle(.primary)
+                        .disabled(importing != nil)
+                    }
+                    if results.hasMore {
+                        MoreResultsButton(isLoading: loadingMore) { await loadMore(results) }
+                    }
+                } header: {
+                    ReleaseMatchNote(match: results.match)
+                }
+                ManualAddSection { addingManually = true }
             }
             .formatChoice(for: $choosingFormat) { release, format in await add(release, as: format) }
         }
@@ -86,16 +120,22 @@ struct ReleasePicker: View {
     private func load() async {
         phase = .loading
         do {
-            let releases = switch lookup {
+            let results = switch lookup {
             case .barcode(let code): try await MusicBrainzClient.shared.releases(barcode: code)
             case .text(let text): try await MusicBrainzClient.shared.releases(matching: text)
             }
-            // Vinyl and CD first: they are what this app displays.
-            phase = .loaded(releases.sorted { ($0.format != nil) && ($1.format == nil) })
+            phase = .loaded(results.vinylAndCDFirst)
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    private func loadMore(_ results: ReleaseResults) async {
+        loadingMore = true
+        defer { loadingMore = false }
+        guard let more = try? await MusicBrainzClient.shared.more(results) else { return }
+        phase = .loaded(more.vinylAndCDFirst)
     }
 
     private func choose(_ release: MBRelease) {
@@ -115,6 +155,66 @@ struct ReleasePicker: View {
             onImported()
         case .alreadyOwned(let album):
             message = String(localized: "“\(album.title)” is already in your collection.")
+        }
+    }
+}
+
+extension ReleaseResults {
+    /// Vinyl and CD first: they are what this app displays (the order is otherwise MusicBrainz's).
+    var vinylAndCDFirst: ReleaseResults {
+        var sorted = self
+        sorted.releases = releases.enumerated()
+            .sorted { lhs, rhs in
+                let (l, r) = (lhs.element.format != nil, rhs.element.format != nil)
+                return l != r ? l : lhs.offset < rhs.offset
+            }
+            .map(\.element)
+        return sorted
+    }
+}
+
+/// Says when the results come from a relaxed search, so an unexpected list makes sense.
+struct ReleaseMatchNote: View {
+    let match: ReleaseResults.Match
+
+    var body: some View {
+        switch match {
+        case .exact: EmptyView()
+        case .anyFormat: Text("No vinyl or CD with these words: editions in other formats")
+        }
+    }
+}
+
+/// Last row of a results list when MusicBrainz has more.
+struct MoreResultsButton: View {
+    let isLoading: Bool
+    let action: () async -> Void
+
+    var body: some View {
+        Button {
+            Task { await action() }
+        } label: {
+            HStack {
+                Text("Show More Results")
+                if isLoading {
+                    Spacer()
+                    ProgressView()
+                }
+            }
+        }
+        .disabled(isLoading)
+    }
+}
+
+/// "Not listed?" section closing a results list.
+struct ManualAddSection: View {
+    let action: () -> Void
+
+    var body: some View {
+        Section {
+            Button("Add Manually", systemImage: "square.and.pencil", action: action)
+        } footer: {
+            Text("Your record isn't listed? Describe it yourself, with a photo of its cover.")
         }
     }
 }

@@ -256,7 +256,35 @@ struct SearchScopeTests {
 
     @Test func artistAndFormatShapeTheQuery() {
         let query = MusicBrainzClient.luceneQuery("daft punk", format: .cd, artistOnly: true)
-        #expect(query == "artist:(daft punk) AND \(MusicBrainzClient.cdFormats)")
+        #expect(query == "artist:((daft OR daft~) (punk OR punk~)) AND \(MusicBrainzClient.cdFormats)")
+    }
+
+    @Test func luceneOperatorsAreEscaped() {
+        #expect(MusicBrainzClient.luceneQuery("AC/DC", anyFormat: true) == #"((ac\/dc OR acdc~))"#)
+        #expect(MusicBrainzClient.luceneQuery("ok? (live)", anyFormat: true) == #"(ok\? (\(live\) OR live~))"#)
+    }
+
+    @Test func catalogNumbersAreSearchedToo() {
+        #expect(MusicBrainzClient.luceneQuery("V 2940", anyFormat: true) == #"((v 2940) OR catno:"v 2940" OR catno:v2940)"#)
+        #expect(MusicBrainzClient.looksLikeCatalogNumber(["cdv2867"]))
+        #expect(MusicBrainzClient.looksLikeCatalogNumber(["88985-31234"]))
+        #expect(!MusicBrainzClient.looksLikeCatalogNumber(["1989"]))
+        #expect(!MusicBrainzClient.looksLikeCatalogNumber(["volume", "2"]))
+        #expect(!MusicBrainzClient.looksLikeCatalogNumber(["daft", "punk"]))
+    }
+
+    @Test func longWordsAlsoMatchCloseSpellings() {
+        #expect(MusicBrainzClient.luceneQuery("Discovry by", anyFormat: true) == "((discovry OR discovry~) by)")
+        #expect(MusicBrainzClient.luceneQuery("1989", anyFormat: true) == "(1989)")
+    }
+
+    @Test func relaxedResultsKeepEditionsWithoutFormat() throws {
+        let json = #"{"count": 3, "releases": [{"id": "v", "title": "A", "media": [{"format": "12\" Vinyl"}]}, {"id": "c", "title": "A", "media": [{"format": "CD"}]}, {"id": "n", "title": "A"}]}"#
+        let releases = try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases
+        let strict = ReleaseResults(releases: [], match: .exact, luceneQuery: "", format: .vinyl, strictFormat: true, total: 3, fetched: 3)
+        let relaxed = ReleaseResults(releases: [], match: .anyFormat, luceneQuery: "", format: .vinyl, strictFormat: false, total: 3, fetched: 3)
+        #expect(strict.filtered(releases).map(\.id) == ["v"])
+        #expect(relaxed.filtered(releases).map(\.id) == ["v", "n"])
     }
 }
 
@@ -287,6 +315,14 @@ struct SearchScopeTests {
         #expect(ReleaseLookup.isPartialBarcode("7243868"))
         #expect(!ReleaseLookup.isPartialBarcode("1989"))
         #expect(!ReleaseLookup.isPartialBarcode("724386833051"))
+    }
+
+    @Test func upcECodesExpandToUPCA() {
+        // UPC-E 04252614 is UPC-A 042100005264.
+        #expect(ReleaseLookup.upcA(fromUPCE: "04252614") == "042100005264")
+        #expect(ReleaseLookup.upcA(fromUPCE: "04252615") == nil) // wrong check digit
+        #expect(ReleaseLookup.upcA(fromUPCE: "96385074") == nil) // EAN-8, not UPC-E
+        #expect(ReleaseLookup(input: "04252614") == .barcode("04252614"))
     }
 
     @Test func partialBarcodesAndShortQueriesSkipMusicBrainz() {
@@ -323,16 +359,91 @@ struct SearchScopeTests {
 
     @Test func searchResultsAreCachedForAWhile() throws {
         let json = #"{"releases": [{"id": "r1", "title": "Discovery"}]}"#
-        let releases = try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases
+        let releases = ReleasePage(releases: try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases, total: 1)
         let start = ContinuousClock.now
         var cache = SearchCache(lifetime: .seconds(60), capacity: 2)
         cache.store(releases, for: "a", now: start)
-        #expect(cache.releases(for: "a", now: start + .seconds(30))?.first?.id == "r1")
-        #expect(cache.releases(for: "a", now: start + .seconds(61)) == nil)
+        #expect(cache.page(for: "a", now: start + .seconds(30))?.releases.first?.id == "r1")
+        #expect(cache.page(for: "a", now: start + .seconds(61)) == nil)
         // Over capacity, the oldest entry goes.
         cache.store(releases, for: "b", now: start + .seconds(1))
         cache.store(releases, for: "c", now: start + .seconds(2))
-        #expect(cache.releases(for: "a", now: start + .seconds(3)) == nil)
-        #expect(cache.releases(for: "c", now: start + .seconds(3)) != nil)
+        #expect(cache.page(for: "a", now: start + .seconds(3)) == nil)
+        #expect(cache.page(for: "c", now: start + .seconds(3)) != nil)
+    }
+}
+
+struct FrameCropperTests {
+    /// A `width` × `height` RGB image on `background`, with `draw` run in top-left-origin coordinates.
+    private func image(width: Int = 1200, height: Int = 1600, background: CGColor, draw: (CGContext) -> Void) -> CGImage {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )!
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        context.setFillColor(background)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        draw(context)
+        return context.makeImage()!
+    }
+
+    private let guide = CGRect(x: 320, y: 520, width: 560, height: 560)
+
+    @Test func guideMapsToAspectFilledImage() {
+        // 3:4 photo aspect-filled in a 390 × 844 view: scaled by 844/1600, sides cut.
+        let rect = FrameCropper.imageRect(
+            for: CGRect(x: 95, y: 322, width: 200, height: 200),
+            viewSize: CGSize(width: 390, height: 844),
+            imageSize: CGSize(width: 1200, height: 1600)
+        )
+        let scale = 844.0 / 1600
+        #expect(abs(rect.width - 200 / scale) < 0.01)
+        #expect(abs(rect.midX - 600) < 0.5)
+        #expect(abs(rect.midY - 422 / scale) < 0.5)
+    }
+
+    @Test func squareIsKeptInsideTheImage() {
+        let bounds = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let square = FrameCropper.squareInside(CGRect(x: 700, y: -50, width: 400, height: 420), bounds: bounds)
+        #expect(square == CGRect(x: 600, y: 0, width: 400, height: 400))
+    }
+
+    @Test func offsetAndTiltedCoverIsFound() throws {
+        // A cover 60 px right / 40 px up of the guide, slightly rotated, on a light table.
+        let photo = image(background: CGColor(gray: 0.8, alpha: 1)) { context in
+            context.saveGState()
+            context.translateBy(x: 660, y: 760)
+            context.rotate(by: 0.05)
+            context.setFillColor(CGColor(red: 0.1, green: 0.15, blue: 0.5, alpha: 1))
+            context.fill(CGRect(x: -250, y: -250, width: 500, height: 500))
+            context.restoreGState()
+        }
+        let quad = try #require(FrameCropper.detectCover(in: photo, guide: guide))
+        #expect(abs(quad.center.x - 660) < 8)
+        #expect(abs(quad.center.y - 760) < 8)
+        #expect(abs(quad.area - 250_000) < 25_000)
+        #expect(FrameCropper.perspectiveCorrected(photo, quad: quad)?.width == FrameCropper.outputSize)
+    }
+
+    @Test func offCenterLabelIsFound() throws {
+        // A red label (with a lighter print ring) on a black disc, off the guide's center.
+        let photo = image(background: CGColor(gray: 0.05, alpha: 1)) { context in
+            context.setFillColor(CGColor(red: 0.85, green: 0.1, blue: 0.1, alpha: 1))
+            context.fillEllipse(in: CGRect(x: 640 - 240, y: 770 - 240, width: 480, height: 480))
+            context.setStrokeColor(CGColor(red: 1, green: 0.8, blue: 0.8, alpha: 1))
+            context.setLineWidth(6)
+            context.strokeEllipse(in: CGRect(x: 640 - 150, y: 770 - 150, width: 300, height: 300))
+        }
+        let circle = try #require(FrameCropper.detectLabel(in: photo, guide: guide))
+        #expect(abs(circle.center.x - 640) < 6)
+        #expect(abs(circle.center.y - 770) < 6)
+        #expect(abs(circle.radius - 240) < 8)
+    }
+
+    @Test func nothingToSnapToFallsBack() {
+        let photo = image(background: CGColor(gray: 0.5, alpha: 1)) { _ in }
+        #expect(FrameCropper.detectCover(in: photo, guide: guide) == nil)
+        #expect(FrameCropper.detectLabel(in: photo, guide: guide) == nil)
     }
 }

@@ -66,6 +66,15 @@ struct RootView: View {
         }
     }
 
+    /// From a barcode with no match: open the search tab with its field already focused.
+    private func openSearch() {
+        selection = .search
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            isSearching = true
+        }
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             Tab("Collection", systemImage: "music.note.square.stack.fill", value: .collection) {
@@ -76,7 +85,7 @@ struct RootView: View {
             }
 
             Tab("Scan barcode", systemImage: "barcode.viewfinder", value: .scan) {
-                ScanView(isActive: selection == .scan, onSearch: { selection = .search }) { selection = .collection }
+                ScanView(isActive: selection == .scan, onSearch: openSearch) { selection = .collection }
             }
 
             Tab(value: .search, role: .search) {

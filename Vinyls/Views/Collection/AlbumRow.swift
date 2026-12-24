@@ -25,6 +25,7 @@ struct AlbumRow: View {
                 discs: album.discs,
                 labels: CoverCache.labels(for: album),
                 labelStyle: album.labelStyle,
+                blankLabelColor: album.blankLabelColor,
                 side: min(coverSide, 140),
                 rollsWithScroll: true
             )

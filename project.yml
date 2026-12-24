@@ -24,13 +24,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyls.Vinyls
         PRODUCT_NAME: Vinyls
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Vinyls
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
-        INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

@@ -202,7 +202,7 @@ struct CollectionView: View {
     @ViewBuilder
     private func contextMenu(_ album: Album) -> some View {
         editButton(album)
-        if let url = URL(string: "https://musicbrainz.org/release/\(album.releaseID)") {
+        if !album.isManual, let url = URL(string: "https://musicbrainz.org/release/\(album.releaseID)") {
             Link(destination: url) {
                 Label("View on MusicBrainz", systemImage: "safari")
             }

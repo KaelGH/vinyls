@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftData
 import SwiftUI
 import UIKit
@@ -12,6 +13,8 @@ struct AlbumArtwork: View {
     /// Real label photos, one per disc (may be empty).
     var labels: [UIImage] = []
     var labelStyle: LabelStyle = .real
+    /// Color of the blank label; `nil` follows each disc's color.
+    var blankLabelColor: RGBColor? = nil
     /// Side of the square cover; the artwork is 1.5× wider.
     var side: CGFloat = 100
     /// How much further the discs are pulled out of the sleeve, as a fraction of `side`. They roll
@@ -185,7 +188,7 @@ struct AlbumArtwork: View {
     @ViewBuilder
     private func discView(_ disc: Disc, label: Image?, index: Int, diameter: CGFloat) -> some View {
         switch format {
-        case .vinyl: VinylDisc(disc: disc, label: label, variant: index, diameter: diameter)
+        case .vinyl: VinylDisc(disc: disc, label: label, labelColor: blankLabelColor, variant: index, diameter: diameter)
         case .cd: CompactDisc().frame(width: diameter, height: diameter)
         }
     }
@@ -308,8 +311,8 @@ enum CoverCache {
         let key = "\(album.releaseID)#\(album.artworkVersion)#labels#\(isCustom)" as NSString
         if let cached = labelCache.object(forKey: key) as? [UIImage] { return cached }
         let images = isCustom
-            ? decode(album.customLabelData).map { [$0] } ?? []
-            : album.labelPhotos.compactMap(decode)
+            ? decodeLabel(album.customLabelData).map { [$0] } ?? []
+            : album.labelPhotos.compactMap(decodeLabel)
         labelCache.setObject(images as NSArray, forKey: key)
         return images
     }
@@ -322,6 +325,25 @@ enum CoverCache {
         guard let image = decode(data) else { return nil }
         cache.setObject(image, forKey: key)
         return image
+    }
+
+    /// Largest label size: the detail view's label is ~88 pt (≈ 265 px @3x). A bigger photo (600 px
+    /// from the camera) would be shrunk on the fly without filtering and shimmer as the disc rolls,
+    /// so it is resampled once, smoothly, to about the displayed size.
+    static let labelPixelSize = 256
+
+    private static func decodeLabel(_ data: Data?) -> UIImage? {
+        guard let data,
+              let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return nil }
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: labelPixelSize,
+            kCGImageSourceShouldCacheImmediately: true,
+        ] as CFDictionary
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return decode(data) }
+        return UIImage(cgImage: image)
     }
 
     private static func decode(_ data: Data?) -> UIImage? {

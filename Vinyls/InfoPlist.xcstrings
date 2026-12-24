@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vinyls uses the camera to scan the barcode of your records."
+            "value": "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vinyls utilise l’appareil photo pour scanner le code-barres de vos disques."
+            "value": "Vinyls utilise l’appareil photo pour scanner le code-barres de vos disques et photographier leurs pochettes et étiquettes."
           }
         }
       }

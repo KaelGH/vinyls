@@ -8,11 +8,23 @@ import SwiftUI
 final class OnlineReleaseSearch {
     enum Phase: Equatable {
         case idle, loading
-        case loaded([MBRelease])
+        case loaded(ReleaseResults)
         case failed(String)
+
+        static func == (lhs: Phase, rhs: Phase) -> Bool {
+            switch (lhs, rhs) {
+            case (.idle, .idle), (.loading, .loading): true
+            case let (.loaded(l), .loaded(r)): l.luceneQuery == r.luceneQuery && l.releases.map(\.id) == r.releases.map(\.id)
+            case let (.failed(l), .failed(r)): l == r
+            default: false
+            }
+        }
     }
 
     private(set) var phase: Phase = .idle
+    private(set) var isLoadingMore = false
+    /// What was searched, to prefill the manual form.
+    private(set) var lookup: ReleaseLookup?
 
     /// MusicBrainz asks for at most one request per second: wait for a real pause in typing.
     private static let debounce = Duration.milliseconds(800)
@@ -23,18 +35,28 @@ final class OnlineReleaseSearch {
             try await Task.sleep(for: Self.debounce)
             phase = .loading
             let client = MusicBrainzClient.shared
-            var releases = switch ReleaseLookup(input: scope.query) {
+            let lookup = ReleaseLookup(input: scope.query)
+            self.lookup = lookup
+            let results = switch lookup {
             case .barcode(let code): try await client.releases(barcode: code)
             case .text(let text):
                 try await client.releases(matching: text, format: scope.format, artistOnly: scope.artistOnly)
             }
-            if let format = scope.format { releases = releases.filter { $0.format == format } }
-            // Vinyl and CD first: they are what this app displays.
-            phase = .loaded(releases.sorted { ($0.format != nil) && ($1.format == nil) })
+            phase = .loaded(results.vinylAndCDFirst)
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    func loadMore() async {
+        guard case .loaded(let results) = phase, !isLoadingMore else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+        guard let more = try? await MusicBrainzClient.shared.more(results),
+              case .loaded(let current) = phase, current.luceneQuery == results.luceneQuery
+        else { return }
+        phase = .loaded(more.vinylAndCDFirst)
     }
 }
 
@@ -50,6 +72,7 @@ struct OnlineReleasesSection: View {
     /// Release waiting for the user to say which format they own.
     @State private var choosingFormat: MBRelease?
     @State private var added: MBRelease.ID?
+    @State private var addingManually: ReleaseLookup?
 
     var body: some View {
         Section {
@@ -66,13 +89,14 @@ struct OnlineReleasesSection: View {
                 Label(error, systemImage: "wifi.exclamationmark")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
-            case .loaded(let releases) where releases.isEmpty:
-                Text("No vinyl or CD found on MusicBrainz.")
+            case .loaded(let results) where results.releases.isEmpty:
+                Text("Nothing found on MusicBrainz.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
-            case .loaded(let releases):
+                manualAddButton
+            case .loaded(let results):
                 let owned = Set(albums.map(\.releaseID))
-                ForEach(releases) { release in
+                ForEach(results.releases) { release in
                     let isOwned = owned.contains(release.id)
                     Button { choose(release) } label: {
                         ReleaseRow(
@@ -86,14 +110,36 @@ struct OnlineReleasesSection: View {
                     .disabled(importing != nil || isOwned)
                     .listRowBackground(Color.clear)
                 }
+                if results.hasMore {
+                    MoreResultsButton(isLoading: search.isLoadingMore) { await search.loadMore() }
+                        .listRowBackground(Color.clear)
+                }
+                manualAddButton
             }
         } header: {
             if search.phase != .idle {
-                Text("Add from MusicBrainz")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add from MusicBrainz")
+                    if case .loaded(let results) = search.phase, !results.releases.isEmpty {
+                        ReleaseMatchNote(match: results.match)
+                            .textCase(nil)
+                            .font(.footnote)
+                    }
+                }
             }
+        }
+        .sheet(item: $addingManually) { lookup in
+            ManualAlbumForm(lookup: lookup) {}
         }
         .sensoryFeedback(.success, trigger: added)
         .formatChoice(for: $choosingFormat) { release, format in await add(release, as: format) }
+    }
+
+    private var manualAddButton: some View {
+        Button("Not Listed? Add It Manually", systemImage: "square.and.pencil") {
+            addingManually = search.lookup ?? .text("")
+        }
+        .listRowBackground(Color.clear)
     }
 
     private func choose(_ release: MBRelease) {

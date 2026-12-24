@@ -7,6 +7,8 @@ struct VinylDisc: View {
     let disc: Disc
     /// Image printed on the center label. `nil` draws a blank (or colored) sticker.
     var label: Image?
+    /// Color of the blank sticker; `nil` tints it with the disc color.
+    var labelColor: RGBColor? = nil
     /// Alternates the splatter pattern so stacked discs don't look identical.
     var variant = 0
     var diameter: CGFloat = 94
@@ -50,7 +52,7 @@ struct VinylDisc: View {
             .compositingGroup()
             .opacity(disc.isTranslucent ? Self.translucentOpacity : 1)
 
-            RecordLabel(image: label, tint: disc.color)
+            RecordLabel(image: label, tint: labelColor ?? disc.color)
                 .frame(width: size * 32 / 94, height: size * 32 / 94)
         }
         .frame(width: size, height: size)

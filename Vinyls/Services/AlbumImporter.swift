@@ -51,6 +51,36 @@ enum AlbumImporter {
         return .added(album)
     }
 
+    /// Adds a record described by the user (MusicBrainz doesn't know it): it gets a local ID,
+    /// and nothing is ever asked of MusicBrainz or the Cover Art Archive for it.
+    static func addManualAlbum(
+        title: String, artist: String, year: Int?, format: MediaFormat, discCount: Int,
+        edition: String, barcode: String?, cover: Data?, label: Data? = nil, into context: ModelContext
+    ) async {
+        let edition = edition.isEmpty ? nil : edition
+        let palette = await cover.asyncMap(coverPalette) ?? []
+        let album = Album(
+            releaseID: Album.manualIDPrefix + UUID().uuidString,
+            title: title,
+            artist: artist,
+            year: year,
+            barcode: barcode,
+            format: format,
+            discs: SupportColorParser.discs(from: edition, count: discCount, coverPalette: palette),
+            edition: edition,
+            coverData: cover
+        )
+        album.coverChecked = true
+        album.mediumPhotosChecked = true
+        album.tracks = []
+        if let label {
+            album.customLabelData = label
+            album.labelStyle = .custom
+        }
+        context.insert(album)
+        try? context.save()
+    }
+
     /// Front cover from the Cover Art Archive. Offline, the thumbnail seen in the search results
     /// (kept on disk) stands in until the next launch fetches the real one.
     static func fetchCover(for album: Album) async {

@@ -77,6 +77,7 @@ struct AlbumDetailView: View {
             format: album.format,
             discs: album.discs,
             labelStyle: album.labelStyle,
+            blankLabelColor: album.blankLabelColor,
             side: side,
             discsOut: isRolledOut ? Self.rollOut : 0,
             rollIn: isRolledOut ? 0 : startRollIn,
@@ -133,7 +134,7 @@ struct AlbumDetailView: View {
                 Button("Try Again") { Task { await loadTracks() } }
             }
             .padding(.top, 16)
-        } else if album.tracks != nil {
+        } else if album.tracks != nil, !album.isManual {
             Text("MusicBrainz has no track list for this release.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -143,7 +144,7 @@ struct AlbumDetailView: View {
     }
 
     private func loadTracksIfNeeded() async {
-        guard album.tracks == nil else { return }
+        guard album.tracks == nil, !album.isManual else { return }
         await loadTracks()
     }
 
@@ -185,6 +186,7 @@ private struct DetailArtwork: View {
     let format: MediaFormat
     let discs: [Disc]
     let labelStyle: LabelStyle
+    let blankLabelColor: RGBColor?
     let side: CGFloat
     let discsOut: CGFloat
     let rollIn: CGFloat
@@ -198,6 +200,7 @@ private struct DetailArtwork: View {
             discs: discs,
             labels: labels,
             labelStyle: labelStyle,
+            blankLabelColor: blankLabelColor,
             side: side,
             discsOut: discsOut + tiltRoll * CGFloat(tilt.value),
             rollIn: rollIn

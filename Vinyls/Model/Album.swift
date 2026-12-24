@@ -71,7 +71,7 @@ nonisolated enum LabelStyle: String, Codable, CaseIterable, Identifiable, Sendab
     case real
     /// The album cover, as in the mockups.
     case cover
-    /// Plain sticker tinted with the disc color.
+    /// Plain sticker, in `Album.blankLabelColor` or else tinted with the disc color.
     case blank
     /// Image chosen by the user (`Album.customLabelData`), falling back to the cover.
     case custom
@@ -102,6 +102,8 @@ final class Album {
     /// Disc looks measured on the "Medium" photos (kept apart so manual edits can be restored).
     var photoLooks: [Disc]?
     var labelStyleRaw: String = LabelStyle.real.rawValue
+    /// Color of the blank label chosen by the user; `nil` follows the disc color.
+    var blankLabelColor: RGBColor?
     /// True once the Cover Art Archive has been checked for "Medium" photos.
     var mediumPhotosChecked: Bool = false
     /// True once the Cover Art Archive answered for the front cover (found or missing): an album
@@ -147,6 +149,12 @@ final class Album {
 }
 
 extension Album {
+    /// Start of the `releaseID` of records added by hand (not on MusicBrainz).
+    static let manualIDPrefix = "local:"
+
+    /// Added by hand: no MusicBrainz page, track list or Cover Art Archive images.
+    var isManual: Bool { releaseID.hasPrefix(Self.manualIDPrefix) }
+
     var labelStyle: LabelStyle {
         get { LabelStyle(rawValue: labelStyleRaw) ?? .real }
         set { labelStyleRaw = newValue.rawValue }

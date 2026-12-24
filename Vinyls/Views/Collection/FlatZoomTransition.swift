@@ -51,7 +51,7 @@ private struct FlatZoomTransition: UIViewRepresentable {
         /// (its own observer has order 2 000 000), so the shadow and dimming UIKit just set up are
         /// removed before they are ever drawn. Outside this stack's transitions it only checks one
         /// property, and leaves sheets, alerts and menus (which have their own shadows and dimming)
-        /// alone.
+        /// alone: nothing is changed while one is presented.
         private func startObserving() {
             let observer = CFRunLoopObserverCreateWithHandler(
                 nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 1_999_000
@@ -70,8 +70,18 @@ private struct FlatZoomTransition: UIViewRepresentable {
 
         private func flattenIfNeeded(force: Bool = false) {
             guard let window = watchedWindow else { return }
+            // A sheet, alert or menu presented over the app has its own shadow and dimming: never
+            // touch them (their presentation also has a transition coordinator, seen through the
+            // navigation controller, which must not count as a page transition).
+            if window.rootViewController?.presentedViewController != nil {
+                lastTransition = 0
+                return
+            }
             let now = CACurrentMediaTime()
-            if navigation?.transitionCoordinator != nil { lastTransition = now }
+            if let navigation, let coordinator = navigation.transitionCoordinator,
+               Self.isPageTransition(coordinator, in: navigation) {
+                lastTransition = now
+            }
             // The window always holds UIKit containers besides the root view: their presence
             // doesn't mean a transition is running, so the coordinator decides.
             guard force || now - lastTransition < Self.afterTransition else { return }
@@ -82,6 +92,15 @@ private struct FlatZoomTransition: UIViewRepresentable {
             // belongs to it, whatever its size (it shrinks while dragged down).
             for overlay in overlays { Self.flatten(overlay, size: size, anyShadow: true) }
             if let root { Self.flatten(root, size: size, anyShadow: false) }
+        }
+
+        /// A push or pop of this stack: both ends are its own pages (not a presented sheet).
+        private static func isPageTransition(
+            _ coordinator: UIViewControllerTransitionCoordinator, in navigation: UINavigationController
+        ) -> Bool {
+            guard let from = coordinator.viewController(forKey: .from),
+                  let to = coordinator.viewController(forKey: .to) else { return false }
+            return from.navigationController === navigation && to.navigationController === navigation
         }
 
         private static func flatten(_ view: UIView, size: CGSize, anyShadow: Bool) {

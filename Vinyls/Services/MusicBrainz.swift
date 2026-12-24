@@ -4,6 +4,49 @@ import Foundation
 
 nonisolated struct MBSearchResponse: Decodable, Sendable {
     let releases: [MBRelease]
+    /// Number of releases matching the query, of which `releases` is one page.
+    var count: Int?
+}
+
+/// One page of search results, with the number of releases matching in all.
+nonisolated struct ReleasePage: Sendable {
+    var releases: [MBRelease]
+    var total: Int
+}
+
+/// Releases found for a barcode or a typed text, by the first query that found any:
+/// the one asked for, then (for a text) without the format filter.
+nonisolated struct ReleaseResults: Sendable {
+    enum Match: Sendable {
+        /// The query as typed.
+        case exact
+        /// Nothing in the format(s) asked for: editions in any format, or with none recorded.
+        case anyFormat
+    }
+
+    var releases: [MBRelease]
+    var match: Match
+    /// Query that found them, for the next pages.
+    let luceneQuery: String
+    /// Format kept out of the results of a query without format filter.
+    let format: MediaFormat?
+    let strictFormat: Bool
+    /// Releases matching the query in all, and how many of them were already fetched.
+    var total: Int
+    var fetched: Int
+
+    var hasMore: Bool { fetched < total }
+
+    static let empty = ReleaseResults(
+        releases: [], match: .exact, luceneQuery: "", format: nil, strictFormat: false, total: 0, fetched: 0
+    )
+
+    /// Keeps the releases of `format`; outside the exact query, also those whose format MusicBrainz
+    /// doesn't know (the user then says which one they own).
+    func filtered(_ releases: [MBRelease]) -> [MBRelease] {
+        guard let format else { return releases }
+        return releases.filter { $0.format == format || (!strictFormat && $0.format == nil) }
+    }
 }
 
 nonisolated struct MBRelease: Decodable, Identifiable, Hashable, Sendable {
@@ -197,20 +240,20 @@ nonisolated struct RequestSchedule: Sendable {
 nonisolated struct SearchCache: Sendable {
     var lifetime: Duration = .seconds(15 * 60)
     var capacity = 100
-    private var entries: [String: (date: ContinuousClock.Instant, releases: [MBRelease])] = [:]
+    private var entries: [String: (date: ContinuousClock.Instant, page: ReleasePage)] = [:]
 
     init(lifetime: Duration = .seconds(15 * 60), capacity: Int = 100) {
         self.lifetime = lifetime
         self.capacity = capacity
     }
 
-    func releases(for key: String, now: ContinuousClock.Instant) -> [MBRelease]? {
+    func page(for key: String, now: ContinuousClock.Instant) -> ReleasePage? {
         guard let entry = entries[key], now - entry.date < lifetime else { return nil }
-        return entry.releases
+        return entry.page
     }
 
-    mutating func store(_ releases: [MBRelease], for key: String, now: ContinuousClock.Instant) {
-        entries[key] = (now, releases)
+    mutating func store(_ page: ReleasePage, for key: String, now: ContinuousClock.Instant) {
+        entries[key] = (now, page)
         if entries.count > capacity, let oldest = entries.min(by: { $0.value.date < $1.value.date })?.key {
             entries[oldest] = nil
         }
@@ -222,7 +265,6 @@ nonisolated struct SearchCache: Sendable {
 actor MusicBrainzClient {
     static let shared = MusicBrainzClient()
 
-    /// MusicBrainz asks for a way to reach the app's maintainer in the User-Agent.
     /// MusicBrainz asks every client to name itself, with a way to contact its developer.
     private static let userAgent: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -241,31 +283,121 @@ actor MusicBrainzClient {
         session = URLSession(configuration: configuration)
     }
 
-    /// Releases matching a scanned EAN / UPC barcode.
-    func releases(barcode: String) async throws -> [MBRelease] {
-        try await search("barcode:\(barcode)")
+    /// Results per page.
+    static let pageSize = 25
+
+    /// Releases matching a scanned or typed barcode. A UPC-E (the short code of small packages)
+    /// is also looked up in its 12-digit form, the one MusicBrainz usually records.
+    func releases(barcode: String) async throws -> ReleaseResults {
+        let codes = [barcode] + [ReleaseLookup.upcA(fromUPCE: barcode)].compactMap(\.self)
+        let query = "barcode:(\(codes.joined(separator: " OR ")))"
+        return try await results(for: query, match: .exact, format: nil, strictFormat: false)
     }
 
-    /// Free text search ("discovery daft punk"), restricted to vinyl and CD releases,
-    /// or to one format / the artist name when asked.
-    func releases(matching text: String, format: MediaFormat? = nil, artistOnly: Bool = false) async throws -> [MBRelease] {
-        try await search(Self.luceneQuery(text, format: format, artistOnly: artistOnly))
+    /// Free text search ("discovery daft punk", or a catalog number), restricted to vinyl and CD
+    /// releases, or to one format / the artist name when asked. When that finds nothing, searches
+    /// again without the format filter: a format missing on MusicBrainz shouldn't hide a record.
+    func releases(matching text: String, format: MediaFormat? = nil, artistOnly: Bool = false) async throws -> ReleaseResults {
+        let exact = try await results(
+            for: Self.luceneQuery(text, format: format, artistOnly: artistOnly),
+            match: .exact, format: format, strictFormat: true
+        )
+        guard exact.releases.isEmpty else { return exact }
+        let anyFormat = try await results(
+            for: Self.luceneQuery(text, format: format, artistOnly: artistOnly, anyFormat: true),
+            match: .anyFormat, format: format, strictFormat: false
+        )
+        return anyFormat
+    }
+
+    /// The next page of `results`.
+    func more(_ results: ReleaseResults) async throws -> ReleaseResults {
+        let page = try await search(results.luceneQuery, offset: results.fetched)
+        var next = results
+        next.releases += results.filtered(page.releases).filter { release in
+            !results.releases.contains { $0.id == release.id }
+        }
+        next.fetched += max(page.releases.count, 1)
+        next.total = page.total
+        if page.releases.isEmpty { next.fetched = next.total }
+        return next
+    }
+
+    private func results(
+        for query: String, match: ReleaseResults.Match, format: MediaFormat?, strictFormat: Bool
+    ) async throws -> ReleaseResults {
+        let page = try await search(query)
+        var results = ReleaseResults(
+            releases: [], match: match, luceneQuery: query, format: format, strictFormat: strictFormat,
+            total: page.total, fetched: page.releases.count
+        )
+        results.releases = results.filtered(page.releases)
+        return results
     }
 
     /// Lucene query for a typed text. Spacing and case are normalized (Lucene ignores case),
-    /// so "Daft  Punk " and "daft punk" share one request and one cache entry.
-    static func luceneQuery(_ text: String, format: MediaFormat? = nil, artistOnly: Bool = false) -> String {
-        let escaped = text.replacingOccurrences(of: "\"", with: " ")
+    /// so "Daft  Punk " and "daft punk" share one request and one cache entry. Lucene operators
+    /// are escaped ("AC/DC" would otherwise be read as a regular expression). Words of 4 letters
+    /// or more also match close spellings ("discovry"), ranked below the exact word. Text that
+    /// looks like a catalog number ("V 2940") also searches the catalog numbers.
+    static func luceneQuery(
+        _ text: String, format: MediaFormat? = nil, artistOnly: Bool = false, anyFormat: Bool = false
+    ) -> String {
+        let words = words(of: text)
+        var terms = words.map(term).joined(separator: " ")
+        terms = artistOnly ? "artist:(\(terms))" : "(\(terms))"
+        if !artistOnly, looksLikeCatalogNumber(words) {
+            let phrase = words.joined(separator: " ")
+            let compact = words.joined().filter { $0.isLetter || $0.isNumber }
+            terms = "(\(terms) OR catno:\"\(phrase)\" OR catno:\(compact))"
+        }
+        return anyFormat ? terms : "\(terms) AND \(formatFilter(format))"
+    }
+
+    /// A word, or the word or a close spelling of it when it has 4 letters or more.
+    private static func term(_ word: String) -> String {
+        let letters = word.filter { $0.isLetter || $0.isNumber }
+        guard letters.count >= 4, !letters.allSatisfy(\.isNumber) else { return escaped(word) }
+        return "(\(escaped(word)) OR \(letters)~)"
+    }
+
+    private static func words(of text: String) -> [String] {
+        text.replacingOccurrences(of: "\"", with: " ")
             .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
-            .lowercased()
-        let terms = artistOnly ? "artist:(\(escaped))" : "(\(escaped))"
-        let formats = switch format {
+            .map { $0.lowercased() }
+    }
+
+    private static func formatFilter(_ format: MediaFormat?) -> String {
+        switch format {
         case .vinyl: vinylFormats
         case .cd: cdFormats
         case nil: vinylOrCDFormats
         }
-        return "\(terms) AND \(formats)"
+    }
+
+    /// A short code mixing letters and digits, or digits with a separator: "V 2940", "CDV2867",
+    /// "88985-31234". Not a year or a title with a number ("1989", "Volume 2").
+    static func looksLikeCatalogNumber(_ words: [String]) -> Bool {
+        let joined = words.joined()
+        guard words.count <= 3, (3...20).contains(joined.count), joined.contains(where: \.isNumber) else { return false }
+        let hasLetters = joined.contains(where: \.isLetter)
+        let lettersAndDigitsTouch = words.contains { word in
+            word.contains(where: \.isLetter) && word.contains(where: \.isNumber)
+        }
+        let separated = !hasLetters && (words.count > 1 || joined.contains { "-./".contains($0) })
+        let shortPrefix = words.count > 1 && hasLetters && words.allSatisfy { $0.count <= 5 }
+            && words.last!.allSatisfy(\.isNumber)
+        return lettersAndDigitsTouch || separated || shortPrefix
+    }
+
+    /// Lucene's special characters, escaped with a backslash.
+    private static func escaped(_ word: String) -> String {
+        var result = ""
+        for character in word {
+            if "+-&|!(){}[]^~*?:\\/".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
     }
 
     /// MusicBrainz indexes formats as exact values (`12" Vinyl`), so list the common ones.
@@ -274,23 +406,24 @@ actor MusicBrainzClient {
     static let vinylOrCDFormats = "(\(vinylFormats) OR \(cdFormats))"
 
     /// Search results are kept 15 minutes (see `SearchCache`).
-    func search(_ luceneQuery: String, limit: Int = 25, retries: Int = 2) async throws -> [MBRelease] {
-        let key = "\(limit)|\(luceneQuery)"
-        if let cached = cache.releases(for: key, now: .now) { return cached }
+    func search(_ luceneQuery: String, offset: Int = 0, retries: Int = 2) async throws -> ReleasePage {
+        let key = "\(Self.pageSize)|\(offset)|\(luceneQuery)"
+        if let cached = cache.page(for: key, now: .now) { return cached }
         var components = URLComponents(string: "https://musicbrainz.org/ws/2/release")!
         components.queryItems = [
             URLQueryItem(name: "query", value: luceneQuery),
-            URLQueryItem(name: "limit", value: String(limit)),
+            URLQueryItem(name: "limit", value: String(Self.pageSize)),
+            URLQueryItem(name: "offset", value: String(offset)),
             URLQueryItem(name: "fmt", value: "json"),
         ]
-        let releases = try JSONDecoder().decode(
+        let response = try JSONDecoder().decode(
             MBSearchResponse.self, from: await get(components.url!, retries: retries)
-        ).releases
-        cache.store(releases, for: key, now: .now)
-        return releases
+        )
+        let page = ReleasePage(releases: response.releases, total: response.count ?? response.releases.count)
+        cache.store(page, for: key, now: .now)
+        return page
     }
 
-    /// Track list of a release, all media in order.
     func tracks(releaseID: String) async throws -> [Track] {
         var components = URLComponents(string: "https://musicbrainz.org/ws/2/release/\(releaseID)")!
         components.queryItems = [

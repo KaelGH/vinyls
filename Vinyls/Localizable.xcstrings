@@ -17,6 +17,26 @@
         }
       }
     },
+    "Add" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter"
+          }
+        }
+      }
+    },
+    "Add Manually" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter manuellement"
+          }
+        }
+      }
+    },
     "Add from MusicBrainz" : {
       "localizations" : {
         "fr" : {
@@ -37,6 +57,16 @@
         }
       }
     },
+    "Adjusted to the edges automatically" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recadrée automatiquement sur les bords"
+          }
+        }
+      }
+    },
     "Albums, artists, barcodes" : {
       "localizations" : {
         "fr" : {
@@ -47,12 +77,32 @@
         }
       }
     },
+    "All Discs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous"
+          }
+        }
+      }
+    },
     "All Formats" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les formats"
+          }
+        }
+      }
+    },
+    "Allow Vinyls to use the camera in Settings to photograph your records." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Vinyls à utiliser l’appareil photo dans Réglages pour photographier vos disques."
           }
         }
       }
@@ -83,6 +133,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fond"
+          }
+        }
+      }
+    },
+    "Barcode" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code-barres"
           }
         }
       }
@@ -137,6 +197,16 @@
         }
       }
     },
+    "Camera Access Denied" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès à l’appareil photo refusé"
+          }
+        }
+      }
+    },
     "Camera Unavailable" : {
       "localizations" : {
         "fr" : {
@@ -187,6 +257,16 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "fr" : {
@@ -227,12 +307,35 @@
         }
       }
     },
+    "Cover Art Archive" : {
+      "shouldTranslate" : false
+    },
+    "Cover Color %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur de la pochette %lld"
+          }
+        }
+      }
+    },
     "Cream" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crème"
+          }
+        }
+      }
+    },
+    "Cropped to the frame" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recadrée selon le cadre"
           }
         }
       }
@@ -277,6 +380,16 @@
         }
       }
     },
+    "Discard" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner"
+          }
+        }
+      }
+    },
     "Discard Changes" : {
       "localizations" : {
         "fr" : {
@@ -293,6 +406,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ignorer les modifications ?"
+          }
+        }
+      }
+    },
+    "Discard This Record?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner ce disque ?"
           }
         }
       }
@@ -323,6 +446,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier les disques"
+          }
+        }
+      }
+    },
+    "Edition (e.g. red vinyl)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Édition (ex. : vinyle rouge)"
+          }
+        }
+      }
+    },
+    "Fit the cover inside the square" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadrez la pochette dans le carré"
+          }
+        }
+      }
+    },
+    "Fit the label inside the circle" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadrez l’étiquette dans le cercle"
           }
         }
       }
@@ -387,12 +540,42 @@
         }
       }
     },
+    "Label Color" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur de l’étiquette"
+          }
+        }
+      }
+    },
+    "MusicBrainz Cover" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pochette MusicBrainz"
+          }
+        }
+      }
+    },
     "MusicBrainz doesn't know this record yet." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MusicBrainz ne connaît pas encore ce disque."
+          }
+        }
+      }
+    },
+    "MusicBrainz doesn't know this record yet. You can add it yourself, with a photo of its cover." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MusicBrainz ne connaît pas encore ce disque. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
           }
         }
       }
@@ -457,6 +640,26 @@
         }
       }
     },
+    "New Record" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau disque"
+          }
+        }
+      }
+    },
+    "No Cover" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de pochette"
+          }
+        }
+      }
+    },
     "No Matching Records" : {
       "localizations" : {
         "fr" : {
@@ -497,12 +700,32 @@
         }
       }
     },
-    "No vinyl or CD found on MusicBrainz." : {
+    "No vinyl or CD with these words: editions in other formats" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun vinyle ni CD trouvé sur MusicBrainz."
+            "value" : "Aucun vinyle ni CD avec ces mots : éditions dans d’autres formats"
+          }
+        }
+      }
+    },
+    "Not Listed? Add It Manually" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absent de la liste ? L’ajouter manuellement"
+          }
+        }
+      }
+    },
+    "Nothing found on MusicBrainz." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien trouvé sur MusicBrainz."
           }
         }
       }
@@ -517,12 +740,72 @@
         }
       }
     },
+    "Open Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages"
+          }
+        }
+      }
+    },
+    "Orange" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
+    "Other Color" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre couleur"
+          }
+        }
+      }
+    },
     "Photo" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo"
+          }
+        }
+      }
+    },
+    "Photograph the cover straight on: it is cropped to a square." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photographiez la pochette bien de face : elle est recadrée en carré."
+          }
+        }
+      }
+    },
+    "Pink" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose"
+          }
+        }
+      }
+    },
+    "Purple" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
           }
         }
       }
@@ -547,6 +830,16 @@
         }
       }
     },
+    "Red" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouge"
+          }
+        }
+      }
+    },
     "Restore Edition Colors" : {
       "localizations" : {
         "fr" : {
@@ -557,12 +850,22 @@
         }
       }
     },
-    "Same Look for All Discs" : {
+    "Retake" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Même aspect pour tous les disques"
+            "value" : "Reprendre"
+          }
+        }
+      }
+    },
+    "Same Color as the Disc" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même couleur que le disque"
           }
         }
       }
@@ -627,6 +930,16 @@
         }
       }
     },
+    "Search by Title or Artist" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher par titre ou artiste"
+          }
+        }
+      }
+    },
     "Search for the record by title, artist or the barcode printed on its back." : {
       "localizations" : {
         "fr" : {
@@ -643,6 +956,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche sur MusicBrainz…"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Show More Results" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher plus de résultats"
           }
         }
       }
@@ -687,6 +1020,66 @@
         }
       }
     },
+    "Take Photo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre la photo"
+          }
+        }
+      }
+    },
+    "Take a Photo of the Cover" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre la pochette en photo"
+          }
+        }
+      }
+    },
+    "Take a Photo of the Label" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre l’étiquette en photo"
+          }
+        }
+      }
+    },
+    "The color of the discs is taken from the edition. You can change it later." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La couleur des disques est déduite de l’édition. Vous pourrez la modifier ensuite."
+          }
+        }
+      }
+    },
+    "The colors offered for the discs follow the cover." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les couleurs proposées pour les disques suivent la pochette."
+          }
+        }
+      }
+    },
+    "The label is the same on every disc." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’étiquette est la même sur tous les disques."
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "fr" : {
@@ -727,12 +1120,32 @@
         }
       }
     },
+    "Use Photo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la photo"
+          }
+        }
+      }
+    },
     "Use the MusicBrainz Cover" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre la pochette MusicBrainz"
+          }
+        }
+      }
+    },
+    "Use the Original Photo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre la photo d’origine"
           }
         }
       }
@@ -767,12 +1180,52 @@
         }
       }
     },
+    "White" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blanc"
+          }
+        }
+      }
+    },
     "Year" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Année"
+          }
+        }
+      }
+    },
+    "Yellow" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jaune"
+          }
+        }
+      }
+    },
+    "Your Photo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre photo"
+          }
+        }
+      }
+    },
+    "Your record isn't listed? Describe it yourself, with a photo of its cover." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre disque n’est pas dans la liste ? Décrivez-le vous-même, avec une photo de sa pochette."
           }
         }
       }

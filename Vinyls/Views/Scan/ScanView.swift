@@ -24,9 +24,28 @@ nonisolated enum ReleaseLookup: Identifiable, Hashable, Sendable {
         guard text.allSatisfy(\.isASCII), text.allSatisfy(\.isNumber) else { return false }
         switch text.count {
         case 13: return true
-        case 12, 8: return hasValidCheckDigit(text)
+        case 12: return hasValidCheckDigit(text)
+        case 8: return hasValidCheckDigit(text) || upcA(fromUPCE: text) != nil
         default: return false
         }
+    }
+
+    /// The 12-digit UPC-A a UPC-E stands for (UPC-E drops zeros from it to fit small packages),
+    /// or `nil` when `code` isn't a valid UPC-E.
+    static func upcA(fromUPCE code: String) -> String? {
+        let digits = Array(code)
+        guard digits.count == 8, code.allSatisfy(\.isASCII), code.allSatisfy(\.isNumber),
+              digits[0] == "0" || digits[0] == "1"
+        else { return nil }
+        let d = digits[1...6].map(String.init)
+        let body = switch d[5] {
+        case "0", "1", "2": d[0] + d[1] + d[5] + "0000" + d[2] + d[3] + d[4]
+        case "3": d[0] + d[1] + d[2] + "00000" + d[3] + d[4]
+        case "4": d[0] + d[1] + d[2] + d[3] + "00000" + d[4]
+        default: d[0] + d[1] + d[2] + d[3] + d[4] + "0000" + d[5]
+        }
+        let upcA = String(digits[0]) + body + String(digits[7])
+        return hasValidCheckDigit(upcA) ? upcA : nil
     }
 
     /// Digits only, long enough to be a barcode being typed, but not a complete one yet:
@@ -77,6 +96,15 @@ struct ScanView: View {
                         lookup = .barcode(code)
                     }
                     .ignoresSafeArea()
+                    // The title sits on the live camera image: keep it white whatever the system
+                    // appearance (black in light mode), over a shade that holds on a bright scene.
+                    .overlay(alignment: .top) {
+                        LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 160)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .toolbarColorScheme(.dark, for: .navigationBar)
                 } else {
                     ContentUnavailableView {
                         Label("Camera Unavailable", systemImage: "barcode.viewfinder")
@@ -104,7 +132,7 @@ struct ScanView: View {
             .sheet(item: $lookup, onDismiss: {
                 closedAt = .now
             }) { lookup in
-                ReleasePicker(lookup: lookup) { onImported() }
+                ReleasePicker(lookup: lookup, onSearch: onSearch) { onImported() }
             }
         }
     }

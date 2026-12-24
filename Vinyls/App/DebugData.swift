@@ -40,7 +40,7 @@ enum DemoData {
     static func importIfRequested(into context: ModelContext) async {
         guard ProcessInfo.processInfo.arguments.contains("-demo") else { return }
         for query in queries {
-            guard let releases = try? await MusicBrainzClient.shared.search(query, limit: 10) else { continue }
+            guard let releases = try? await MusicBrainzClient.shared.search(query).releases else { continue }
             // Prefer a colored pressing to showcase the artwork.
             let release = releases.first { SupportColorParser.discs(from: $0.disambiguation, count: 1).first?.color != nil }
                 ?? releases.first
