@@ -77,6 +77,7 @@ struct CollectionView: View {
             }
         }
         .listStyle(.plain)
+        .contentMargins(.bottom, BarTouchGuard.bottomMargin, for: .scrollContent)
         .discsRollViewport()
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)

@@ -89,6 +89,7 @@ struct RootView: View {
                 NavigationStack {
                     CollectionView(onScan: { selection = .scan })
                         .containerBackground(Color.appBackground, for: .navigation)
+                        .ignoresTapsBehindBars()
                 }
             }
 
@@ -101,6 +102,8 @@ struct RootView: View {
                     CollectionView(search: searchScope, onScan: { selection = .scan })
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
+                        // After the menu's inset, so the rows beside the menu keep working.
+                        .ignoresTapsBehindBars(bottomClearance: isKeyboardVisible ? searchFieldClearance : BarTouchGuard.bottomMargin)
                 }
                 // Search context (My Collection, Vinyl, CD, Artist) shown as tokens at the start of the
                 // field, picked from `tokenMenu` above it.
