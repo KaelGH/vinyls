@@ -25,6 +25,7 @@
 		72ABF2881CA02FB23B8C3123 /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B66A0B854278E32596808AC /* AlbumDetailView.swift */; };
 		8C083ECC40BCA4BE4EB0F6C0 /* VinylsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7053EC86AA9F819C48AABE5 /* VinylsApp.swift */; };
 		953470F68756761A2595D510 /* ScanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2449211D03801A1939566B9 /* ScanView.swift */; };
+		9A87E9C676B2CFE128A35A1A /* KeyboardSwipeDismiss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A4D0FD73E1EF0CC6D46497 /* KeyboardSwipeDismiss.swift */; };
 		9BC32A65144A90833BBF47CE /* DebugData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80158E575AD11BBA70102F96 /* DebugData.swift */; };
 		9C199BD4EA9A27724764C78A /* SearchTokenMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7CDE3D16306CE45346A632E /* SearchTokenMenu.swift */; };
 		9C3C70E599E2ADFA9C3B6C0E /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 153A130D78581D713B627253 /* BarcodeScanner.swift */; };
@@ -60,6 +61,7 @@
 		17B060AF4BA4F4431A177B14 /* Vinyls.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Vinyls.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		20627F155BE726DC562A2BAD /* VinylDisc.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylDisc.swift; sourceTree = "<group>"; };
 		212EF86E21336B6B18A280C6 /* GuidedCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedCamera.swift; sourceTree = "<group>"; };
+		23A4D0FD73E1EF0CC6D46497 /* KeyboardSwipeDismiss.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSwipeDismiss.swift; sourceTree = "<group>"; };
 		2D69FF1F12DFA8B56F8FE467 /* OnlineReleasesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineReleasesSection.swift; sourceTree = "<group>"; };
 		37EB5239373FF1C027A2DFBF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3D3D883B7B50C1E60EB4692A /* DeviceTilt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTilt.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 		19B5107B5DCB67FBC13EC660 /* Search */ = {
 			isa = PBXGroup;
 			children = (
+				23A4D0FD73E1EF0CC6D46497 /* KeyboardSwipeDismiss.swift */,
 				2D69FF1F12DFA8B56F8FE467 /* OnlineReleasesSection.swift */,
 				B2C37556CF582C5A4A6DD05A /* SearchTokenFont.swift */,
 				B7CDE3D16306CE45346A632E /* SearchTokenMenu.swift */,
@@ -354,6 +357,7 @@
 				E11F5AF35FD50D943514C49A /* FormatChoice.swift in Sources */,
 				0ACB7701F403B2E83F30DBAE /* FrameCropper.swift in Sources */,
 				F35B78AC6855A21982EB3C3C /* GuidedCamera.swift in Sources */,
+				9A87E9C676B2CFE128A35A1A /* KeyboardSwipeDismiss.swift in Sources */,
 				F919F8A5B286BF4053741E70 /* ManualAlbumForm.swift in Sources */,
 				6ECF91661B513088CBB7458B /* MediumPhotoAnalyzer.swift in Sources */,
 				5A696B04DB1DE1DC1A1FBB13 /* MusicBrainz.swift in Sources */,
@@ -388,7 +392,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -402,7 +406,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyls.Vinyls;
 				PRODUCT_NAME = Vinyls;
 				SDKROOT = iphoneos;
@@ -436,7 +440,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -450,7 +454,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyls.Vinyls;
 				PRODUCT_NAME = Vinyls;
 				SDKROOT = iphoneos;

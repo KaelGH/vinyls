@@ -30,6 +30,10 @@ struct RootView: View {
     /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types.
     @State private var menuClosedFor: SearchScope?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// While the keyboard is up, the bottom safe area stops at its top edge, under the search
+    /// field floating above it: the list needs this much more room so its last row isn't hidden.
+    @ScaledMetric(relativeTo: .body) private var searchFieldClearance: CGFloat = 76
+    @State private var isKeyboardVisible = false
 
     private var searchScope: SearchScope { SearchScope(text: searchText, tokens: searchTokens) }
 
@@ -37,7 +41,11 @@ struct RootView: View {
     private var tokenMenu: some View {
         let isVisible = isSearching && !searchScope.query.isEmpty && menuClosedFor != searchScope
         // Only the menu's appearance is animated, not the field (see `pick`).
-        return ZStack {
+        return ZStack(alignment: .bottom) {
+            // Keeps the last rows clear of the floating field when the menu isn't there to do it.
+            if isKeyboardVisible {
+                Color.clear.frame(height: searchFieldClearance)
+            }
             if isVisible {
                 SearchTokenMenu(query: searchText, tokens: searchTokens) { pick($0) }
                     // Like system menus, it stops growing at the first accessibility size so its
@@ -105,6 +113,8 @@ struct RootView: View {
                     Label(token.label, systemImage: token.systemImage)
                 }
                 .onSubmit(of: .search) { menuClosedFor = searchScope }
+                // As in Messages: swiping down from the field lowers the keyboard.
+                .keyboardSwipeDownDismiss()
                 .onChange(of: searchTokens) { SearchTokenFont.match() }
                 .onChange(of: dynamicTypeSize) { SearchTokenFont.match() }
             }
@@ -126,6 +136,15 @@ struct RootView: View {
                 menuClosedFor = nil
                 selection = lastDestination
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardVisible = false
+            // However the keyboard went (Return, a swipe on the field, scrolling), the menu goes
+            // with it, and comes back as soon as the user types.
+            if isSearching { menuClosedFor = searchScope }
         }
         .task {
             #if DEBUG

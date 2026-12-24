@@ -81,6 +81,8 @@ struct CollectionView: View {
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        // While searching, the keyboard goes away as soon as the results scroll, as in Photos.
+        .scrollDismissesKeyboard(.immediately)
         .listSectionIndexVisibility(sort.usesIndex ? .visible : .hidden)
         .animation(.default, value: sort)
         .overlay { emptyState(isEmpty: sections.isEmpty) }
