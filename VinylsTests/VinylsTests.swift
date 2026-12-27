@@ -676,3 +676,26 @@ struct ReleaseCatalogTests {
         undoManager.endUndoGrouping()
     }
 }
+
+struct ScrollTicksTests {
+    private func steps(_ scrolled: CGFloat) -> Int {
+        ScrollTicks.steps(scrolled: scrolled, scrollable: 1000, step: 132)
+    }
+
+    @Test func oneStepPerAlbumScrolled() {
+        let changes = zip(0..<1000, 1...1000).filter { steps(CGFloat($0)) != steps(CGFloat($1)) }
+        #expect(changes.count == 8)
+        #expect(zip(changes, changes.dropFirst()).allSatisfy { $1.0 - $0.0 == 132 })
+    }
+
+    @Test func bouncingDoesNotStep() {
+        for beyond in stride(from: CGFloat(0), through: 300, by: 5) {
+            #expect(steps(-beyond) == steps(0))
+            #expect(steps(1000 + beyond) == steps(1000))
+        }
+    }
+
+    @Test func shortListNeverSteps() {
+        #expect(ScrollTicks.steps(scrolled: 90, scrollable: -200, step: 132) == 0)
+    }
+}
