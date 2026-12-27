@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import SwiftUI
 import UIKit
 import Testing
@@ -523,5 +524,44 @@ struct ReleaseCatalogTests {
         #expect(disc.color == RGBColor(hex: 0xFF8A1E))
         #expect(disc.splatter == SupportColorParser.black)
         #expect(disc.isTranslucent)
+    }
+}
+
+/// The list may still draw the row of an album just deleted: reading its pictures, which SwiftData
+/// can no longer load, used to crash the app.
+@MainActor @Suite struct DeletedAlbumTests {
+    private func deletedAlbum(in container: ModelContainer) throws -> Album {
+        let context = container.mainContext
+        let album = Album(releaseID: UUID().uuidString, title: "Title", artist: "Artist", format: .vinyl, discs: [.standard])
+        context.insert(album)
+        try context.save()
+        // Saved after the album, like a downloaded cover, and big enough to be stored in its own file.
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 300)).pngData { context in
+            for index in 0..<900 {
+                UIColor(hue: .random(in: 0...1), saturation: 1, brightness: 1, alpha: 1).setFill()
+                context.fill(CGRect(x: index % 30 * 10, y: index / 30 * 10, width: 10, height: 10))
+            }
+        }
+        album.coverData = picture
+        album.labelPhotos = [picture]
+        try context.save()
+        context.delete(album)
+        try context.save()
+        return album
+    }
+
+    private func container() throws -> ModelContainer {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        return try ModelContainer(for: Album.self, configurations: ModelConfiguration(url: url))
+    }
+
+    @Test func coverOfADeletedAlbumIsEmpty() throws {
+        let container = try container()
+        #expect(CoverCache.image(for: try deletedAlbum(in: container)) == nil)
+    }
+
+    @Test func labelsOfADeletedAlbumAreEmpty() throws {
+        let container = try container()
+        #expect(CoverCache.labels(for: try deletedAlbum(in: container)).isEmpty)
     }
 }

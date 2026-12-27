@@ -51,8 +51,11 @@ enum AlbumImporter {
     /// resort. Discs edited in the meantime are left alone.
     private static func fetchArtwork(for album: Album) async {
         let edition = album.edition, count = album.discs.count, original = album.discs
+        // The album may be deleted while its pictures load: nothing more is read from it then.
         await fetchStandInCover(for: album)
+        guard album.modelContext != nil else { return }
         await fetchCover(for: album)
+        guard album.modelContext != nil else { return }
         let looks = await fetchMediumPhotos(for: album)
         guard album.modelContext != nil else { return }
         let palette = await album.coverData.asyncMap(coverPalette) ?? []
@@ -143,7 +146,9 @@ enum AlbumImporter {
         guard album.modelContext != nil else { return }
         switch cover {
         case .found(let raw):
-            album.coverData = await downsample(raw, square: true)
+            let cover = await downsample(raw, square: true)
+            guard album.modelContext != nil else { return }
+            album.coverData = cover
             album.coverChecked = true
         case .missing:
             album.coverChecked = true
@@ -151,7 +156,9 @@ enum AlbumImporter {
             guard album.coverData == nil else { return }
             let urls = MusicBrainzClient.thumbnailURLs(releaseID: album.releaseID, releaseGroupID: album.releaseGroupID)
             guard let thumbnail = ThumbnailCache.cachedData(from: urls) else { return }
-            album.coverData = await downsample(thumbnail, square: true)
+            let cover = await downsample(thumbnail, square: true)
+            guard album.modelContext != nil else { return }
+            album.coverData = cover
         }
         album.artworkVersion += 1
     }
@@ -161,6 +168,7 @@ enum AlbumImporter {
         let descriptor = FetchDescriptor<Album>(predicate: #Predicate { !$0.coverChecked })
         guard let albums = try? context.fetch(descriptor) else { return }
         for album in albums {
+            guard album.modelContext != nil else { continue } // deleted since
             // Albums that already have their cover (imported before this flag existed) need no request.
             // Discogs releases came later: theirs is the small stand-in, to replace.
             guard album.coverData == nil || album.discogsID != nil else {
@@ -169,10 +177,13 @@ enum AlbumImporter {
             }
             let untouched = album.discs == SupportColorParser.discs(from: album.edition, count: album.discs.count)
             await fetchCover(for: album)
+            guard album.modelContext != nil else { continue }
             if untouched, let cover = album.coverData {
+                let palette = await coverPalette(cover)
+                guard album.modelContext != nil else { continue }
                 album.discs = SupportColorParser.discs(
                     from: album.edition, count: album.discs.count,
-                    coverPalette: await coverPalette(cover), photoLooks: album.photoLooks ?? []
+                    coverPalette: palette, photoLooks: album.photoLooks ?? []
                 )
             }
             try? context.save()
@@ -239,10 +250,13 @@ enum AlbumImporter {
         let descriptor = FetchDescriptor<Album>(predicate: #Predicate { !$0.mediumPhotosChecked })
         guard let albums = try? context.fetch(descriptor) else { return }
         for album in albums {
+            guard album.modelContext != nil else { continue } // deleted since
             let untouched = album.discs == SupportColorParser.discs(from: album.edition, count: album.discs.count)
             let looks = await fetchMediumPhotos(for: album)
+            guard album.modelContext != nil else { continue }
             if untouched, looks.contains(where: { $0 != nil }) {
                 let palette = await album.coverData.asyncMap(coverPalette) ?? []
+                guard album.modelContext != nil else { continue }
                 album.discs = SupportColorParser.discs(
                     from: album.edition, count: album.discs.count, coverPalette: palette, photoLooks: looks
                 )
