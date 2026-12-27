@@ -15,12 +15,14 @@
 		2DA97DBE6405EF78429C78FF /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F01BD9BEB66B9D25C06EBDF7 /* Localizable.xcstrings */; };
 		32BAAA1D250D70EA1D6F4275 /* DeviceTilt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3D883B7B50C1E60EB4692A /* DeviceTilt.swift */; };
 		395BBE6F91853C0679AFA24A /* ReleasePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4FC0A362FB3D2ECF5FB0EAF /* ReleasePicker.swift */; };
+		3C023187917E8013AD270A94 /* UndoResponder.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE785B0E76D2A63A5102490 /* UndoResponder.swift */; };
 		3EAFC14CC92BDCB581207874 /* SearchTokenFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C37556CF582C5A4A6DD05A /* SearchTokenFont.swift */; };
 		465E4DDFFECECCDF41E7173A /* SearchToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C5E95F07D03A090F3891A46 /* SearchToken.swift */; };
 		5441E3918EA7065D437FBB4D /* BarTouchGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 759BCFAAF3DEFC250B2EB0BA /* BarTouchGuard.swift */; };
 		569659C0F2A4E60C960519D4 /* AlbumImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4003DE323DA081E3B89C039 /* AlbumImporter.swift */; };
 		5A696B04DB1DE1DC1A1FBB13 /* MusicBrainz.swift in Sources */ = {isa = PBXBuildFile; fileRef = A145191468A1A5BD0D91B737 /* MusicBrainz.swift */; };
 		5AF6A9EB8C37E07AAE8F1864 /* AppIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC320E54F8CEF5FD30865AF9 /* AppIconPicker.swift */; };
+		636AB41D295C9DE156F35609 /* CollectionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 565D2891AB280D0D64534365 /* CollectionHistory.swift */; };
 		68D763C614C8CA20B4E99BD7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 37EB5239373FF1C027A2DFBF /* PrivacyInfo.xcprivacy */; };
 		6ECF91661B513088CBB7458B /* MediumPhotoAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7BD7C30AF8B83747DF6DADF /* MediumPhotoAnalyzer.swift */; };
 		72ABF2881CA02FB23B8C3123 /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B66A0B854278E32596808AC /* AlbumDetailView.swift */; };
@@ -69,6 +71,7 @@
 		4037B5BA2677AD390A8823D5 /* ManualAlbumForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualAlbumForm.swift; sourceTree = "<group>"; };
 		47AB6048319A9883BE79A34C /* AlbumArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumArtwork.swift; sourceTree = "<group>"; };
 		4E768FD8EA3DB4F145162916 /* AlbumRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRow.swift; sourceTree = "<group>"; };
+		565D2891AB280D0D64534365 /* CollectionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionHistory.swift; sourceTree = "<group>"; };
 		5DCF1027883A407A66AA65E2 /* VinylsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylsTests.swift; sourceTree = "<group>"; };
 		7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlatZoomTransition.swift; sourceTree = "<group>"; };
 		759BCFAAF3DEFC250B2EB0BA /* BarTouchGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTouchGuard.swift; sourceTree = "<group>"; };
@@ -77,6 +80,7 @@
 		A145191468A1A5BD0D91B737 /* MusicBrainz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBrainz.swift; sourceTree = "<group>"; };
 		A4003DE323DA081E3B89C039 /* AlbumImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumImporter.swift; sourceTree = "<group>"; };
 		A7214B062B543BEF7BF89FDE /* CoverPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverPalette.swift; sourceTree = "<group>"; };
+		ABE785B0E76D2A63A5102490 /* UndoResponder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoResponder.swift; sourceTree = "<group>"; };
 		B10C7B4CD17CBD54593F1265 /* SupportColorParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportColorParser.swift; sourceTree = "<group>"; };
 		B2449211D03801A1939566B9 /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
 		B2C37556CF582C5A4A6DD05A /* SearchTokenFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTokenFont.swift; sourceTree = "<group>"; };
@@ -158,6 +162,7 @@
 				BB9995C1DB7AE26E9FFCF22C /* CollectionView.swift */,
 				E2208B819B2AB0E1EE9D6460 /* DiscEditor.swift */,
 				7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */,
+				ABE785B0E76D2A63A5102490 /* UndoResponder.swift */,
 			);
 			path = Collection;
 			sourceTree = "<group>";
@@ -227,6 +232,7 @@
 			isa = PBXGroup;
 			children = (
 				A4003DE323DA081E3B89C039 /* AlbumImporter.swift */,
+				565D2891AB280D0D64534365 /* CollectionHistory.swift */,
 				A7214B062B543BEF7BF89FDE /* CoverPalette.swift */,
 				3D3D883B7B50C1E60EB4692A /* DeviceTilt.swift */,
 				F6B46B1AF789F40D52B54D06 /* FrameCropper.swift */,
@@ -351,6 +357,7 @@
 				5AF6A9EB8C37E07AAE8F1864 /* AppIconPicker.swift in Sources */,
 				5441E3918EA7065D437FBB4D /* BarTouchGuard.swift in Sources */,
 				9C3C70E599E2ADFA9C3B6C0E /* BarcodeScanner.swift in Sources */,
+				636AB41D295C9DE156F35609 /* CollectionHistory.swift in Sources */,
 				B8E8C574A983B3A4F0705C14 /* CollectionView.swift in Sources */,
 				AF6A17EF5E2B3150964E7FD5 /* CompactDisc.swift in Sources */,
 				260CEB997047EA34F41C1876 /* CoverPalette.swift in Sources */,
@@ -372,6 +379,7 @@
 				3EAFC14CC92BDCB581207874 /* SearchTokenFont.swift in Sources */,
 				9C199BD4EA9A27724764C78A /* SearchTokenMenu.swift in Sources */,
 				191E4A729BFEF5409385BDF5 /* SupportColorParser.swift in Sources */,
+				3C023187917E8013AD270A94 /* UndoResponder.swift in Sources */,
 				A7E59CE5CB98237A6C640BF6 /* VinylDisc.swift in Sources */,
 				8C083ECC40BCA4BE4EB0F6C0 /* VinylsApp.swift in Sources */,
 			);

@@ -35,6 +35,7 @@ enum AlbumImporter {
             edition: release.disambiguation
         )
         context.insert(album)
+        CollectionHistory.shared.didAdd(album)
 
         // Cover is fetched after insertion so the row appears immediately.
         // The album may be deleted while its pictures load: nothing more is read from it then.
@@ -83,6 +84,7 @@ enum AlbumImporter {
         }
         context.insert(album)
         try? context.save()
+        CollectionHistory.shared.didAdd(album)
     }
 
     /// Front cover from the Cover Art Archive. Offline, the thumbnail seen in the search results

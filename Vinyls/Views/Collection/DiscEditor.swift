@@ -353,14 +353,16 @@ struct DiscEditor: View {
 
     private func save() {
         guard hasChanges else { return }
-        if customCover != album.customCoverData || customLabel != album.customLabelData {
-            album.customCoverData = customCover
-            album.customLabelData = customLabel
-            album.artworkVersion += 1
+        CollectionHistory.shared.edit(album) {
+            if customCover != album.customCoverData || customLabel != album.customLabelData {
+                album.customCoverData = customCover
+                album.customLabelData = customLabel
+                album.artworkVersion += 1
+            }
+            album.discs = discs
+            album.labelStyle = labelStyle
+            album.blankLabelColor = blankLabelColor
         }
-        album.discs = discs
-        album.labelStyle = labelStyle
-        album.blankLabelColor = blankLabelColor
     }
 
     /// A picked photo, cropped to its centered square (covers and labels are square) and

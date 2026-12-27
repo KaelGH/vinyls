@@ -487,3 +487,114 @@ struct FrameCropperTests {
         #expect(CoverCache.labels(for: try deletedAlbum(in: container)).isEmpty)
     }
 }
+
+@MainActor @Suite struct CollectionHistoryTests {
+    private let container: ModelContainer
+    private let history = CollectionHistory()
+    private let undoManager = UndoManager()
+    private var context: ModelContext { container.mainContext }
+
+    init() throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        container = try ModelContainer(for: Album.self, configurations: ModelConfiguration(url: url))
+        undoManager.groupsByEvent = false
+        history.undoManager = undoManager
+    }
+
+    /// In the app, each event is a group.
+    private func act(_ action: () -> Void) {
+        undoManager.beginUndoGrouping()
+        action()
+        undoManager.endUndoGrouping()
+    }
+
+    @discardableResult
+    private func addAlbum(_ id: String = "a") throws -> Album {
+        let album = Album(releaseID: id, title: "Title", artist: "Artist", format: .vinyl, discs: [.standard])
+        album.coverChecked = true
+        album.mediumPhotosChecked = true
+        context.insert(album)
+        try context.save()
+        act { history.didAdd(album) }
+        return album
+    }
+
+    private func album(_ id: String = "a") -> Album? { CollectionHistory.album(id, in: context) }
+
+    /// A new attribute must be copied too, or undoing a deletion would lose it.
+    @Test func copiesEveryAttribute() throws {
+        let copied = Set(Mirror(reflecting: AlbumCopy(try addAlbum())).children.compactMap(\.label))
+        let stored = Set(Schema([Album.self]).entities[0].attributes.map(\.name))
+        #expect(copied == stored)
+    }
+
+    @Test func undoesAndRedoesASavedDeletion() throws {
+        let album = try addAlbum()
+        album.coverData = Data(repeating: 1, count: 300_000)
+        album.customLabelData = Data(repeating: 2, count: 300_000)
+        album.tracks = [Track(disc: 1, number: "A1", title: "One")]
+        album.year = 1999
+        try context.save()
+        let addedAt = album.addedAt
+        act { history.delete(album) }
+        #expect(self.album() == nil)
+        undoManager.undo()
+        let restored = try #require(self.album())
+        #expect(restored.coverData?.count == 300_000)
+        #expect(restored.customLabelData?.first == 2)
+        #expect(restored.tracks?.first?.title == "One")
+        #expect(restored.year == 1999)
+        #expect(restored.addedAt == addedAt)
+        #expect(history.lastChange?.kind == .shown)
+        undoManager.redo()
+        #expect(self.album() == nil)
+        #expect(history.lastChange?.kind == .removed)
+        undoManager.undo()
+        #expect(self.album() != nil)
+    }
+
+    /// A cover downloaded after the addition isn't an action: one undo removes the album.
+    @Test func undoesAnAdditionAtOnce() throws {
+        let album = try addAlbum()
+        album.coverData = Data([1])
+        album.artworkVersion += 1
+        try context.save()
+        undoManager.undo()
+        #expect(self.album() == nil)
+        #expect(!undoManager.canUndo)
+        undoManager.redo()
+        #expect(self.album()?.coverData == Data([1]))
+    }
+
+    @Test func undoesActionsOneByOneAcrossADeletion() throws {
+        let album = try addAlbum()
+        let version = album.artworkVersion
+        act { history.edit(album) {
+            album.discs = [.standard, .standard]
+            album.customCoverData = Data([3])
+            album.artworkVersion += 1
+        } }
+        act { history.delete(album) }
+        undoManager.undo()
+        #expect(self.album()?.discs.count == 2)
+        // The edit was made on the object since deleted: it applies to the one that replaced it.
+        undoManager.undo()
+        #expect(self.album()?.discs.count == 1)
+        #expect(self.album()?.customCoverData == nil)
+        #expect(try #require(self.album()).artworkVersion > version + 1) // images cached by version
+        undoManager.redo()
+        #expect(self.album()?.customCoverData == Data([3]))
+        undoManager.undo()
+        undoManager.undo()
+        #expect(self.album() == nil)
+    }
+
+    @Test func anEditWithoutChangeIsNoAction() throws {
+        let album = try addAlbum()
+        undoManager.removeAllActions()
+        undoManager.beginUndoGrouping()
+        history.edit(album) { album.labelStyle = .real }
+        #expect(undoManager.undoActionName.isEmpty)
+        undoManager.endUndoGrouping()
+    }
+}

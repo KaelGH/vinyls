@@ -33,19 +33,36 @@ struct CollectionView: View {
     var onScan: (() -> Void)?
 
     @Query private var albums: [Album]
-    @Environment(\.modelContext) private var modelContext
     @AppStorage("collection.sort") private var sort: CollectionSort = .artist
     @State private var choosingIcon = false
     @AppStorage("collection.format") private var formatFilter: String = "all"
     @State private var editing: Album?
-    /// Album waiting for the user to confirm its deletion.
-    @State private var deleting: Album?
     @State private var onlineSearch = OnlineReleaseSearch()
     @Namespace private var zoom
 
     private var isSearching: Bool { search.isActive }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list.onChange(of: CollectionHistory.shared.lastChange) { _, change in
+                if let change, change.kind == .shown { reveal(change.releaseID, with: proxy) }
+            }
+        }
+    }
+
+    /// Shows the album an undo or redo just brought back or changed.
+    private func reveal(_ releaseID: String, with proxy: ScrollViewProxy) {
+        Task {
+            // The list has the row by then.
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let album = albums.first(where: { $0.releaseID == releaseID }) else { return }
+            if !isSearching, formatFilter != "all", formatFilter != album.format.rawValue { formatFilter = "all" }
+            withAnimation { proxy.scrollTo(album.id, anchor: .center) }
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let sections = isSearching ? Self.merged(makeSections()) : makeSections()
 
         List {
@@ -61,7 +78,7 @@ struct CollectionView: View {
                             // 32 pt between albums like the mockups, mostly below: List rows clip their
                             // content, so the cover's drop shadow (~22 pt below) needs room inside the row.
                             .listRowInsets(EdgeInsets(top: 4, leading: 24, bottom: 28, trailing: 28))
-                            .swipeActions { deleteButton(album, role: nil).tint(.red) }
+                            .swipeActions { deleteButton(album) }
                             .swipeActions(edge: .leading) { editButton(album).tint(.indigo) }
                             .accessibilityAction(named: "Edit Discs") { editing = album }
                             .contextMenu { contextMenu(album) }
@@ -87,18 +104,6 @@ struct CollectionView: View {
         .listSectionIndexVisibility(sort.usesIndex ? .visible : .hidden)
         .animation(.default, value: sort)
         .overlay { emptyState(isEmpty: sections.isEmpty) }
-        .alert(
-            deleting.map { Text("Delete “\($0.title)”?") } ?? Text(verbatim: ""),
-            isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
-            presenting: deleting
-        ) { album in
-            Button("Delete Album", role: .destructive) {
-                withAnimation { modelContext.delete(album) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("It will be removed from your collection.")
-        }
         .task(id: search.onlineKey) { await onlineSearch.load(search) }
         // Photos-style title: large, left-aligned on the same row as the toolbar actions,
         // and fixed (it doesn't move or resize while the list scrolls).
@@ -196,10 +201,9 @@ struct CollectionView: View {
         Button("Edit Discs", systemImage: "paintpalette") { editing = album }
     }
 
-    /// In a swipe action the destructive role makes List collapse the row straight away, before the
-    /// confirmation: the row then jumps back. There the button is only tinted red.
-    private func deleteButton(_ album: Album, role: ButtonRole? = .destructive) -> some View {
-        Button("Delete", systemImage: "trash", role: role) { deleting = album }
+    /// No confirmation: shaking the iPhone undoes it.
+    private func deleteButton(_ album: Album) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) { CollectionHistory.shared.delete(album) }
     }
 
     @ViewBuilder

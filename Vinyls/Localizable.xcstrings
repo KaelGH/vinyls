@@ -350,26 +350,6 @@
         }
       }
     },
-    "Delete Album" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer l’album"
-          }
-        }
-      }
-    },
-    "Delete “%@”?" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer « %@ » ?"
-          }
-        }
-      }
-    },
     "Disc %lld" : {
       "localizations" : {
         "fr" : {
@@ -506,16 +486,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans votre collection"
-          }
-        }
-      }
-    },
-    "It will be removed from your collection." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il sera retiré de votre collection."
           }
         }
       }
@@ -1106,6 +1076,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "undo.add" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Album"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’ajout de l’album"
+          }
+        }
+      }
+    },
+    "undo.delete" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Album"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la suppression de l’album"
+          }
+        }
+      }
+    },
+    "undo.edit" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album Changes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les modifications de l’album"
           }
         }
       }
