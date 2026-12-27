@@ -431,7 +431,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyls.Vinyls;
 				PRODUCT_NAME = Vinyls;
 				SDKROOT = iphoneos;
@@ -482,7 +482,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.4.0;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.vinyls.Vinyls;
 				PRODUCT_NAME = Vinyls;
 				SDKROOT = iphoneos;
