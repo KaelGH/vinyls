@@ -447,3 +447,81 @@ struct FrameCropperTests {
         #expect(FrameCropper.detectLabel(in: photo, guide: guide) == nil)
     }
 }
+
+struct ReleaseCatalogTests {
+    private func releases(_ json: String) throws -> [MBRelease] {
+        try JSONDecoder().decode(MBSearchResponse.self, from: Data(json.utf8)).releases
+    }
+
+    private let halsey = """
+    {"count": 1, "releases": [{"id": "discogs:20128378", "title": "If I Can't Have Love, I Want Power",
+     "disambiguation": "Grey Transparent", "date": "2021", "country": "US", "barcode": "602438241934",
+     "artist-credit": [{"name": "Halsey", "artist": {"id": "", "name": "Halsey", "sort-name": "Halsey"}}],
+     "media": [{"format": "12\\" Vinyl"}], "catalog-number": "B003395101"}]}
+    """
+
+    @Test func readsCatalogRelease() throws {
+        let release = try releases(halsey)[0]
+        #expect(release.artistName == "Halsey")
+        #expect(release.format == .vinyl)
+        #expect(release.year == 2021)
+        #expect(release.formatSummary.contains("B003395101"))
+    }
+
+    @Test func thumbnailsOfCatalogReleasesOnlyUseTheAlbum() {
+        #expect(MusicBrainzClient.thumbnailURLs(releaseID: "discogs:1", releaseGroupID: nil).isEmpty)
+        #expect(MusicBrainzClient.thumbnailURLs(releaseID: "discogs:1", releaseGroupID: "g").allSatisfy { $0.absoluteString.contains("release-group/g") })
+    }
+
+    @Test func identifiersOfEachDatabase() {
+        let discogs = Album(releaseID: "discogs:42", title: "T", artist: "A", format: .vinyl, discs: [.standard])
+        #expect(discogs.discogsID == "42")
+        #expect(discogs.musicBrainzID == nil)
+        discogs.matchedReleaseID = "mbid"
+        #expect(discogs.musicBrainzID == "mbid")
+        let musicBrainz = Album(releaseID: "mbid", title: "T", artist: "A", format: .vinyl, discs: [.standard])
+        #expect(musicBrainz.discogsID == nil)
+        #expect(musicBrainz.musicBrainzID == "mbid")
+    }
+
+    @Test func recognizesRecordsAddedBeforeTheCatalog() throws {
+        let release = try releases(halsey)[0]
+        func album(_ id: String, _ barcode: String?, _ format: MediaFormat = .vinyl) -> Album {
+            Album(releaseID: id, title: "T", artist: "A", barcode: barcode, format: format, discs: [.standard])
+        }
+        #expect(OwnedReleases([album("mbid", "0602438241934")]).contains(release))
+        #expect(!OwnedReleases([album("mbid", "0602438241934", .cd)]).contains(release))
+        #expect(!OwnedReleases([album("mbid", nil)]).contains(release))
+        // Another pressing with the same barcode is another record.
+        #expect(!OwnedReleases([album("discogs:1", "602438241934")]).contains(release))
+        #expect(OwnedReleases([album("discogs:20128378", nil)]).contains(release))
+    }
+
+    @Test func albumNamesIgnoreCaseAccentsAndPunctuation() {
+        #expect(AlbumName(artist: "Beyoncé", title: "Lemonade") == AlbumName(artist: "BEYONCE", title: "Lemonade!"))
+        #expect(AlbumName(artist: "C418", title: "Beta").matches(AlbumName(artist: "C418 feat. Someone", title: "Beta")))
+        #expect(!AlbumName(artist: "C418", title: "Beta").matches(AlbumName(artist: "C418", title: "Alpha")))
+        #expect(!AlbumName(artist: "?", title: "Beta").matches(AlbumName(artist: "C418", title: "Beta")))
+    }
+
+    @Test func prefersTheAlbumToTheSingle() throws {
+        let json = """
+        {"release-groups": [
+         {"id": "s", "title": "Weedkiller", "primary-type": "Single", "artist-credit": [{"name": "Ashnikko", "artist": {"id": "1", "name": "Ashnikko", "sort-name": "Ashnikko"}}]},
+         {"id": "a", "title": "WEEDKILLER", "primary-type": "Album", "artist-credit": [{"name": "Ashnikko", "artist": {"id": "1", "name": "Ashnikko", "sort-name": "Ashnikko"}}]}]}
+        """
+        let search = try JSONDecoder().decode(MBReleaseGroupSearch.self, from: Data(json.utf8))
+        #expect(search.group(for: AlbumName(artist: "Ashnikko", title: "Weedkiller"))?.id == "a")
+        #expect(search.group(for: AlbumName(artist: "Ashnikko", title: "Demidevil")) == nil)
+    }
+
+    @Test func colorsOfOtherPartsDontColorTheDisc() {
+        #expect(SupportColorParser.discs(from: "Orange Sleeve, Gatefold", count: 1) == [.standard])
+        #expect(SupportColorParser.discs(from: "Red Labels", count: 1) == [.standard])
+        #expect(SupportColorParser.discs(from: "Silver [Opaque]", count: 1)[0].color == RGBColor(hex: 0x9AA7A4))
+        let disc = SupportColorParser.discs(from: "Orange Translucent w/ Black Splatter", count: 1)[0]
+        #expect(disc.color == RGBColor(hex: 0xFF8A1E))
+        #expect(disc.splatter == SupportColorParser.black)
+        #expect(disc.isTranslucent)
+    }
+}

@@ -73,6 +73,7 @@ struct AlbumDetailView: View {
     private var artwork: some View {
         DetailArtwork(
             cover: CoverCache.image(for: album),
+            isLoadingCover: CoverLoading.shared.contains(album),
             labels: CoverCache.labels(for: album),
             format: album.format,
             discs: album.discs,
@@ -135,7 +136,7 @@ struct AlbumDetailView: View {
             }
             .padding(.top, 16)
         } else if album.tracks != nil, !album.isManual {
-            Text("MusicBrainz has no track list for this release.")
+            Text("No track list for this release.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -153,7 +154,7 @@ struct AlbumDetailView: View {
         loadError = nil
         defer { isLoading = false }
         do {
-            let tracks = try await MusicBrainzClient.shared.tracks(releaseID: album.releaseID)
+            let tracks = try await ReleaseSearch.tracks(for: album)
             withAnimation { album.tracks = tracks }
         } catch is CancellationError {
         } catch {
@@ -182,6 +183,7 @@ struct AlbumDetailView: View {
 /// It gets the decoded images rather than the album, so those updates don't touch the store.
 private struct DetailArtwork: View {
     let cover: UIImage?
+    let isLoadingCover: Bool
     let labels: [UIImage]
     let format: MediaFormat
     let discs: [Disc]
@@ -196,6 +198,7 @@ private struct DetailArtwork: View {
     var body: some View {
         AlbumArtwork(
             cover: cover,
+            isLoadingCover: isLoadingCover,
             format: format,
             discs: discs,
             labels: labels,

@@ -31,6 +31,11 @@ enum CollectionSort: String, CaseIterable, Identifiable {
 struct CollectionView: View {
     var search = SearchScope(text: "")
     var onScan: (() -> Void)?
+    /// Album just added: the list scrolls to it, then `onRevealed` opens it from its row.
+    var revealing: Album?
+    var onRevealed: (Album) -> Void = { _ in }
+    /// A record was added from the online results.
+    var onAdded: (Album) -> Void = { _ in }
 
     @Query private var albums: [Album]
     @Environment(\.modelContext) private var modelContext
@@ -46,6 +51,22 @@ struct CollectionView: View {
     private var isSearching: Bool { search.isActive }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list.task(id: revealing?.releaseID) {
+                guard let album = revealing else { return }
+                do {
+                    // The row must be there and at rest: the page zooms out of it.
+                    try await Task.sleep(for: .milliseconds(150))
+                    proxy.scrollTo(album.id, anchor: .center)
+                    try await Task.sleep(for: .milliseconds(450))
+                } catch { return }
+                onRevealed(album)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let sections = isSearching ? Self.merged(makeSections()) : makeSections()
 
         List {
@@ -73,7 +94,7 @@ struct CollectionView: View {
                 .sectionIndexLabel(section.indexLabel)
             }
             if search.includesMusicBrainz {
-                OnlineReleasesSection(search: onlineSearch)
+                OnlineReleasesSection(search: onlineSearch, onAdded: onAdded)
             }
         }
         .listStyle(.plain)
@@ -205,7 +226,11 @@ struct CollectionView: View {
     @ViewBuilder
     private func contextMenu(_ album: Album) -> some View {
         editButton(album)
-        if !album.isManual, let url = URL(string: "https://musicbrainz.org/release/\(album.releaseID)") {
+        if let id = album.discogsID, let url = URL(string: "https://www.discogs.com/release/\(id)") {
+            Link(destination: url) {
+                Label("View on Discogs", systemImage: "safari")
+            }
+        } else if let id = album.musicBrainzID, let url = URL(string: "https://musicbrainz.org/release/\(id)") {
             Link(destination: url) {
                 Label("View on MusicBrainz", systemImage: "safari")
             }

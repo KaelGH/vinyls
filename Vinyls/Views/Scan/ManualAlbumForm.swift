@@ -6,7 +6,7 @@ import UIKit
 /// Adds a record MusicBrainz doesn't know: title, artist, format and discs typed by the user,
 /// and photos of its cover (and label, for a vinyl). Prefilled with what was searched (the barcode, or the text as title).
 struct ManualAlbumForm: View {
-    var onAdded: () -> Void
+    var onAdded: (Album) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -30,7 +30,7 @@ struct ManualAlbumForm: View {
 
     private enum Field { case title, artist }
 
-    init(lookup: ReleaseLookup, onAdded: @escaping () -> Void) {
+    init(lookup: ReleaseLookup, onAdded: @escaping (Album) -> Void) {
         self.onAdded = onAdded
         switch lookup {
         case .barcode(let code):
@@ -178,7 +178,7 @@ struct ManualAlbumForm: View {
         saving = true
         defer { saving = false }
         let digits = barcode.filter(\.isNumber)
-        await AlbumImporter.addManualAlbum(
+        let album = await AlbumImporter.addManualAlbum(
             title: trimmedTitle,
             artist: trimmedArtist,
             year: Int(year.filter(\.isNumber)),
@@ -191,6 +191,6 @@ struct ManualAlbumForm: View {
             into: modelContext
         )
         dismiss()
-        onAdded()
+        onAdded(album)
     }
 }

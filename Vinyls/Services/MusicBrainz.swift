@@ -24,6 +24,12 @@ nonisolated struct ReleaseResults: Sendable {
         case anyFormat
     }
 
+    enum Source: Hashable, Sendable {
+        case musicBrainz
+        /// The Discogs catalogue, by the search at this address.
+        case catalog(URL)
+    }
+
     var releases: [MBRelease]
     var match: Match
     /// Query that found them, for the next pages.
@@ -34,6 +40,7 @@ nonisolated struct ReleaseResults: Sendable {
     /// Releases matching the query in all, and how many of them were already fetched.
     var total: Int
     var fetched: Int
+    var source: Source = .musicBrainz
 
     var hasMore: Bool { fetched < total }
 
@@ -58,10 +65,14 @@ nonisolated struct MBRelease: Decodable, Identifiable, Hashable, Sendable {
     let barcode: String?
     let artistCredit: [MBArtistCredit]?
     let media: [MBMedium]?
-    let releaseGroup: MBReleaseGroup?
+    var releaseGroup: MBReleaseGroup?
+    /// Reference printed on the spine and the label (Discogs catalogue only): tells apart the
+    /// pressings that share a barcode.
+    let catalogNumber: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, disambiguation, date, country, barcode, media
+        case catalogNumber = "catalog-number"
         case artistCredit = "artist-credit"
         case releaseGroup = "release-group"
     }
@@ -108,6 +119,7 @@ nonisolated struct MBRelease: Decodable, Identifiable, Hashable, Sendable {
         }
         if let country { parts.append(country) }
         if let year { parts.append(String(year)) }
+        if let catalogNumber { parts.append(catalogNumber) }
         return parts.joined(separator: " · ")
     }
 }
@@ -140,6 +152,36 @@ nonisolated struct MBReleaseGroup: Decodable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id
         case primaryType = "primary-type"
+    }
+}
+
+nonisolated struct MBReleaseGroupSearch: Decodable, Sendable {
+    let releaseGroups: [Group]
+
+    enum CodingKeys: String, CodingKey { case releaseGroups = "release-groups" }
+
+    struct Group: Decodable, Sendable {
+        let id: String
+        let title: String
+        let primaryType: String?
+        let artistCredit: [MBArtistCredit]?
+
+        enum CodingKeys: String, CodingKey {
+            case id, title
+            case primaryType = "primary-type"
+            case artistCredit = "artist-credit"
+        }
+
+        var name: AlbumName {
+            AlbumName(artist: (artistCredit ?? []).map { $0.name + ($0.joinphrase ?? "") }.joined(), title: title)
+        }
+    }
+
+    /// The group of this album; an album rather than a single of the same name.
+    func group(for name: AlbumName) -> MBReleaseGroup? {
+        let matching = releaseGroups.filter { $0.name.matches(name) }
+        let best = matching.first { $0.primaryType == "Album" } ?? matching.first
+        return best.map { MBReleaseGroup(id: $0.id, primaryType: $0.primaryType) }
     }
 }
 
@@ -274,6 +316,8 @@ actor MusicBrainzClient {
     private let session: URLSession
     private var schedule = RequestSchedule(interval: .seconds(1))
     private var cache = SearchCache()
+    /// Albums already looked for by name (`nil`: not on MusicBrainz).
+    private var groups: [AlbumName: MBReleaseGroup?] = [:]
 
     init() {
         let configuration = URLSessionConfiguration.default
@@ -282,6 +326,9 @@ actor MusicBrainzClient {
         configuration.urlCache = URLCache(memoryCapacity: 2_000_000, diskCapacity: 20_000_000)
         session = URLSession(configuration: configuration)
     }
+
+    /// How long a request refused by a busy server is tried again.
+    private static let patience = Duration.seconds(18)
 
     /// Results per page.
     static let pageSize = 25
@@ -406,7 +453,7 @@ actor MusicBrainzClient {
     static let vinylOrCDFormats = "(\(vinylFormats) OR \(cdFormats))"
 
     /// Search results are kept 15 minutes (see `SearchCache`).
-    func search(_ luceneQuery: String, offset: Int = 0, retries: Int = 2) async throws -> ReleasePage {
+    func search(_ luceneQuery: String, offset: Int = 0) async throws -> ReleasePage {
         let key = "\(Self.pageSize)|\(offset)|\(luceneQuery)"
         if let cached = cache.page(for: key, now: .now) { return cached }
         var components = URLComponents(string: "https://musicbrainz.org/ws/2/release")!
@@ -417,11 +464,34 @@ actor MusicBrainzClient {
             URLQueryItem(name: "fmt", value: "json"),
         ]
         let response = try JSONDecoder().decode(
-            MBSearchResponse.self, from: await get(components.url!, retries: retries)
+            MBSearchResponse.self, from: await get(components.url!)
         )
         let page = ReleasePage(releases: response.releases, total: response.count ?? response.releases.count)
         cache.store(page, for: key, now: .now)
         return page
+    }
+
+    /// The MusicBrainz albums with these names, in one request (names it doesn't know are left out).
+    func releaseGroups(for names: [AlbumName]) async throws -> [AlbumName: MBReleaseGroup] {
+        let unknown = Set(names).subtracting(groups.keys)
+        if !unknown.isEmpty {
+            func phrase(_ text: String) -> String {
+                "\"" + text.replacingOccurrences(of: "\\", with: " ").replacingOccurrences(of: "\"", with: " ") + "\""
+            }
+            let query = unknown.map { "(artist:\(phrase($0.artist)) AND releasegroup:\(phrase($0.title)))" }.joined(separator: " OR ")
+            var components = URLComponents(string: "https://musicbrainz.org/ws/2/release-group")!
+            components.queryItems = [
+                URLQueryItem(name: "query", value: query),
+                URLQueryItem(name: "limit", value: "100"),
+                URLQueryItem(name: "fmt", value: "json"),
+            ]
+            let found = try JSONDecoder().decode(MBReleaseGroupSearch.self, from: await get(components.url!))
+            if groups.count > 1000 { groups = [:] }
+            for name in unknown { groups[name] = .some(found.group(for: name)) }
+        }
+        return names.reduce(into: [:]) { result, name in
+            if let group = groups[name] ?? nil { result[name] = group }
+        }
     }
 
     func tracks(releaseID: String) async throws -> [Track] {
@@ -435,10 +505,11 @@ actor MusicBrainzClient {
 
     /// A MusicBrainz web service call. MusicBrainz answers 503 when it is overloaded (or when
     /// the rate limit is exceeded): every request then waits for its `Retry-After`, and this one
-    /// is retried up to `retries` times. The search endpoint often answers 503 for a second or
-    /// two; a typed search is cancelled (and stops retrying) as soon as the text changes.
-    private func get(_ url: URL, retries: Int = 2) async throws -> Data {
-        var attempt = 0
+    /// is retried for `patience`. At busy times most requests are refused, whatever their pace, and
+    /// only a few tries in a row get through; a typed search is cancelled (and stops retrying) as
+    /// soon as the text changes.
+    private func get(_ url: URL) async throws -> Data {
+        let start = ContinuousClock.now
         while true {
             try await waitForSlot()
             let (data, response) = try await session.data(from: url)
@@ -446,11 +517,10 @@ actor MusicBrainzClient {
             let status = http?.statusCode ?? 200
             if (200..<300).contains(status) { return data }
             guard status == 503 else { throw MusicBrainzError.badStatus(status) }
-            attempt += 1
             let delay = http?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init)
-                .map { Duration.seconds(min(max($0, 1), 30)) } ?? .seconds(2 * attempt)
+                .map { Duration.seconds(min(max($0, 1), 30)) } ?? .seconds(2)
             schedule.pause(until: .now + delay)
-            guard attempt <= retries else { throw MusicBrainzError.badStatus(status) }
+            guard .now - start + delay < Self.patience else { throw MusicBrainzError.badStatus(status) }
         }
     }
 
@@ -474,8 +544,9 @@ actor MusicBrainzClient {
     }
 
     /// Front cover from the Cover Art Archive (release first, then release group).
-    func frontCover(releaseID: String, releaseGroupID: String?) async -> FrontCover {
-        var candidates = ["https://coverartarchive.org/release/\(releaseID)/front-500"]
+    func frontCover(releaseID: String?, releaseGroupID: String?) async -> FrontCover {
+        var candidates: [String] = []
+        if let releaseID { candidates.append("https://coverartarchive.org/release/\(releaseID)/front-500") }
         if let releaseGroupID {
             candidates.append("https://coverartarchive.org/release-group/\(releaseGroupID)/front-500")
         }
@@ -493,7 +564,10 @@ actor MusicBrainzClient {
     /// The small front covers shown in search results, release first then release group
     /// (the ones `ThumbnailCache` loads, and keeps on disk).
     nonisolated static func thumbnailURLs(releaseID: String, releaseGroupID: String?) -> [URL] {
-        var urls = [URL(string: "https://coverartarchive.org/release/\(releaseID)/front-250")]
+        var urls: [URL?] = []
+        if !releaseID.hasPrefix(Album.discogsIDPrefix) {
+            urls.append(URL(string: "https://coverartarchive.org/release/\(releaseID)/front-250"))
+        }
         if let releaseGroupID {
             urls.append(URL(string: "https://coverartarchive.org/release-group/\(releaseGroupID)/front-250"))
         }

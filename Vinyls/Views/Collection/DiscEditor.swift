@@ -171,7 +171,7 @@ struct DiscEditor: View {
             .animation(reduceMotion ? nil : .snappy, value: blankLabelColor)
             .animation(reduceMotion ? nil : .snappy, value: discs.count)
             if let edition = album.edition, !edition.isEmpty, !album.isManual {
-                Text("MusicBrainz edition: \(edition)")
+                Text("Edition: \(edition)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

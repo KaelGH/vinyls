@@ -37,16 +37,6 @@
         }
       }
     },
-    "Add from MusicBrainz" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter depuis MusicBrainz"
-          }
-        }
-      }
-    },
     "Adds this release to your collection" : {
       "localizations" : {
         "fr" : {
@@ -560,52 +550,12 @@
         }
       }
     },
-    "MusicBrainz doesn't know this record yet." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz ne connaît pas encore ce disque."
-          }
-        }
-      }
-    },
-    "MusicBrainz doesn't know this record yet. You can add it yourself, with a photo of its cover." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz ne connaît pas encore ce disque. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
-          }
-        }
-      }
-    },
     "MusicBrainz doesn't say whether this edition is a vinyl or a CD." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "MusicBrainz n’indique pas si cette édition est un vinyle ou un CD."
-          }
-        }
-      }
-    },
-    "MusicBrainz edition: %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Édition MusicBrainz : %@"
-          }
-        }
-      }
-    },
-    "MusicBrainz has no track list for this release." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MusicBrainz n’a pas de liste de morceaux pour cette édition."
           }
         }
       }
@@ -716,16 +666,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Absent de la liste ? L’ajouter manuellement"
-          }
-        }
-      }
-    },
-    "Nothing found on MusicBrainz." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien trouvé sur MusicBrainz."
           }
         }
       }
@@ -946,16 +886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherchez le disque par titre, artiste ou code-barres imprimé au dos."
-          }
-        }
-      }
-    },
-    "Searching MusicBrainz…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche sur MusicBrainz…"
           }
         }
       }
@@ -1344,6 +1274,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » est déjà dans votre collection."
+          }
+        }
+      }
+    },
+    "Searching…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche…"
+          }
+        }
+      }
+    },
+    "Nothing found online." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien trouvé en ligne."
+          }
+        }
+      }
+    },
+    "Add from Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter depuis Discogs"
+          }
+        }
+      }
+    },
+    "Add a Record" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un disque"
+          }
+        }
+      }
+    },
+    "This record isn't listed online yet. You can add it yourself, with a photo of its cover." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce disque n’est pas encore répertorié en ligne. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
+          }
+        }
+      }
+    },
+    "Edition: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Édition : %@"
+          }
+        }
+      }
+    },
+    "No track list for this release." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de liste de morceaux pour cette édition."
+          }
+        }
+      }
+    },
+    "View on Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur Discogs"
+          }
+        }
+      }
+    },
+    "Data provided by Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données fournies par Discogs"
+          }
+        }
+      }
+    },
+    "Several pressings share this barcode. The catalog number on the spine or the label tells them apart." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs pressages partagent ce code-barres. La référence sur la tranche ou l’étiquette permet de les distinguer."
+          }
+        }
+      }
+    },
+    "The record catalog can't be reached, please try again later." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue de disques est injoignable, réessayez plus tard."
           }
         }
       }

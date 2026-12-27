@@ -14,7 +14,7 @@ final class OnlineReleaseSearch {
         static func == (lhs: Phase, rhs: Phase) -> Bool {
             switch (lhs, rhs) {
             case (.idle, .idle), (.loading, .loading): true
-            case let (.loaded(l), .loaded(r)): l.luceneQuery == r.luceneQuery && l.releases.map(\.id) == r.releases.map(\.id)
+            case let (.loaded(l), .loaded(r)): l.luceneQuery == r.luceneQuery && l.releases == r.releases
             case let (.failed(l), .failed(r)): l == r
             default: false
             }
@@ -34,15 +34,15 @@ final class OnlineReleaseSearch {
         do {
             try await Task.sleep(for: Self.debounce)
             phase = .loading
-            let client = MusicBrainzClient.shared
             let lookup = ReleaseLookup(input: scope.query)
             self.lookup = lookup
             let results = switch lookup {
-            case .barcode(let code): try await client.releases(barcode: code)
+            case .barcode(let code): try await ReleaseSearch.releases(barcode: code)
             case .text(let text):
-                try await client.releases(matching: text, format: scope.format, artistOnly: scope.artistOnly)
+                try await ReleaseSearch.releases(matching: text, format: scope.format, artistOnly: scope.artistOnly)
             }
             phase = .loaded(results.vinylAndCDFirst)
+            await addCovers()
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
@@ -53,10 +53,21 @@ final class OnlineReleaseSearch {
         guard case .loaded(let results) = phase, !isLoadingMore else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
-        guard let more = try? await MusicBrainzClient.shared.more(results),
+        guard let more = try? await ReleaseSearch.more(results),
               case .loaded(let current) = phase, current.luceneQuery == results.luceneQuery
         else { return }
         phase = .loaded(more.vinylAndCDFirst)
+        Task { await addCovers() }
+    }
+
+    /// The Discogs catalogue has no pictures: they come a moment later, through MusicBrainz.
+    private func addCovers() async {
+        guard case .loaded(let results) = phase,
+              let covered = await ReleaseSearch.addingAlbums(to: results), !Task.isCancelled,
+              case .loaded(let current) = phase, current.luceneQuery == results.luceneQuery,
+              current.releases.count == covered.releases.count
+        else { return }
+        phase = .loaded(covered)
     }
 }
 
@@ -64,6 +75,7 @@ final class OnlineReleaseSearch {
 /// Tapping a release adds it to the collection.
 struct OnlineReleasesSection: View {
     let search: OnlineReleaseSearch
+    let onAdded: (Album) -> Void
 
     @Query private var albums: [Album]
     @Environment(\.modelContext) private var modelContext
@@ -82,7 +94,7 @@ struct OnlineReleasesSection: View {
             case .loading:
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Searching MusicBrainz…").foregroundStyle(.secondary)
+                    Text("Searching…").foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
             case .failed(let error):
@@ -90,14 +102,14 @@ struct OnlineReleasesSection: View {
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
             case .loaded(let results) where results.releases.isEmpty:
-                Text("Nothing found on MusicBrainz.")
+                Text("Nothing found online.")
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
                 manualAddButton
             case .loaded(let results):
-                let owned = Set(albums.map(\.releaseID))
+                let owned = OwnedReleases(albums)
                 ForEach(results.releases) { release in
-                    let isOwned = owned.contains(release.id)
+                    let isOwned = owned.contains(release)
                     Button { choose(release) } label: {
                         ReleaseRow(
                             release: release,
@@ -119,7 +131,11 @@ struct OnlineReleasesSection: View {
         } header: {
             if search.phase != .idle {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Add from MusicBrainz")
+                    if case .loaded(let results) = search.phase, case .catalog = results.source {
+                        Text("Add from Discogs")
+                    } else {
+                        Text("Add a Record")
+                    }
                     if case .loaded(let results) = search.phase, !results.releases.isEmpty {
                         ReleaseMatchNote(match: results.match)
                             .textCase(nil)
@@ -129,7 +145,7 @@ struct OnlineReleasesSection: View {
             }
         }
         .sheet(item: $addingManually) { lookup in
-            ManualAlbumForm(lookup: lookup) {}
+            ManualAlbumForm(lookup: lookup, onAdded: onAdded)
         }
         .sensoryFeedback(.success, trigger: added)
         .formatChoice(for: $choosingFormat) { release, format in await add(release, as: format) }
@@ -153,8 +169,9 @@ struct OnlineReleasesSection: View {
     private func add(_ release: MBRelease, as format: MediaFormat? = nil) async {
         importing = release.id
         defer { importing = nil }
-        if case .added = await AlbumImporter.importRelease(release, as: format, into: modelContext) {
+        if case .added(let album) = await AlbumImporter.importRelease(release, as: format, into: modelContext) {
             added = release.id
+            onAdded(album)
         }
     }
 }

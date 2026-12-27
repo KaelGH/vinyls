@@ -28,6 +28,11 @@ targets:
         CURRENT_PROJECT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Vinyls/Info.plist
+        # Server of the record catalogue (see catalog/). Empty: MusicBrainz only.
+        # Test build on this Mac's catalogue: xcodebuild … CATALOG_HOST=<name>.local:8765
+        CATALOG_HOST: ""
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Vinyls looks up your records in the catalog hosted on your computer."
         INFOPLIST_KEY_CFBundleDisplayName: Vinyls
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels."

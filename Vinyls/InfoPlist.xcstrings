@@ -20,6 +20,23 @@
     },
     "CFBundleDisplayName": {
       "shouldTranslate": false
+    },
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Local network permission prompt",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinyls looks up your records in the catalog hosted on your computer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinyls cherche vos disques dans le catalogue hébergé sur votre ordinateur."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

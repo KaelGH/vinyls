@@ -8,6 +8,8 @@ import UIKit
 /// with the same spacing as the "Vinyl list" variants (8 / 7 / 6 pt per extra disc).
 struct AlbumArtwork: View {
     let cover: UIImage?
+    /// The cover is being looked for: a shimmer instead of the "no cover" symbol.
+    var isLoadingCover = false
     let format: MediaFormat
     let discs: [Disc]
     /// Real label photos, one per disc (may be empty).
@@ -136,8 +138,8 @@ struct AlbumArtwork: View {
 
             Group {
                 switch format {
-                case .vinyl: CoverView(image: cover).frame(width: side, height: side)
-                case .cd: JewelCase(image: cover, side: side)
+                case .vinyl: CoverView(image: cover, isLoading: isLoadingCover).frame(width: side, height: side)
+                case .cd: JewelCase(image: cover, isLoading: isLoadingCover, side: side)
                 }
             }
             .shadow(color: .black.opacity(0.5), radius: 1.5, x: 3)
@@ -204,6 +206,7 @@ struct AlbumArtwork: View {
 
 private struct CoverView: View {
     let image: UIImage?
+    let isLoading: Bool
 
     var body: some View {
         Group {
@@ -213,18 +216,64 @@ private struct CoverView: View {
                 Color.clear.overlay {
                     Image(uiImage: image).resizable().scaledToFill()
                 }
+                .transition(.opacity)
             } else {
                 Rectangle()
                     .fill(Color(.systemGray5)) // opaque: the discs must stay hidden behind the sleeve
                     .overlay {
-                        Image(systemName: "music.note")
-                            .font(.title)
-                            .foregroundStyle(.secondary)
+                        if isLoading {
+                            Shimmer()
+                        } else {
+                            Image(systemName: "music.note")
+                                .font(.title)
+                                .foregroundStyle(.secondary)
+                        }
                     }
             }
         }
+        .animation(.easeOut(duration: 0.3), value: image == nil)
         .clipShape(.rect(cornerRadius: 1))
     }
+}
+
+/// Band of light sweeping over a placeholder; with Reduce Motion, a slow pulse instead.
+/// Driven by the clock, so the list row and the album page stay in step during the zoom.
+private struct Shimmer: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let period = 1.5
+
+    var body: some View {
+        let light = Color.white.opacity(colorScheme == .dark ? 0.13 : 0.6)
+        TimelineView(.animation(minimumInterval: 1 / 60)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate
+            let progress = time.truncatingRemainder(dividingBy: Self.period) / Self.period
+            if reduceMotion {
+                light.opacity(0.5 + 0.5 * sin(time * 2))
+            } else {
+                // From fully off the leading corner to fully off the trailing one.
+                let start = -1.2 + 2.4 * progress
+                LinearGradient(
+                    colors: [.clear, light, .clear],
+                    startPoint: UnitPoint(x: start, y: start * 0.4),
+                    endPoint: UnitPoint(x: start + 1, y: start * 0.4 + 0.4)
+                )
+            }
+        }
+    }
+}
+
+/// Albums whose cover is being looked for, which may take a while when MusicBrainz is busy.
+@Observable
+final class CoverLoading {
+    static let shared = CoverLoading()
+
+    private var releaseIDs: Set<String> = []
+
+    func start(_ album: Album) { releaseIDs.insert(album.releaseID) }
+    func stop(_ releaseID: String) { releaseIDs.remove(releaseID) }
+    func contains(_ album: Album) -> Bool { releaseIDs.contains(album.releaseID) }
 }
 
 /// A CD's clear plastic jewel case seen from the front, `side` wide: dark tray, ridged hinge on
@@ -232,6 +281,7 @@ private struct CoverView: View {
 /// 142 × 125 mm case, 120 mm booklet.
 private struct JewelCase: View {
     let image: UIImage?
+    let isLoading: Bool
     let side: CGFloat
 
     var body: some View {
@@ -253,7 +303,7 @@ private struct JewelCase: View {
             }
             .padding(.vertical, 2 * scale)
             .padding(.leading, 2.5 * scale)
-            CoverView(image: image)
+            CoverView(image: image, isLoading: isLoading)
                 .frame(width: cover, height: cover)
                 .offset(x: hinge)
             // Edge of the lid along the hinge.

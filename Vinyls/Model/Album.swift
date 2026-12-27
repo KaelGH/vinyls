@@ -81,9 +81,11 @@ nonisolated enum LabelStyle: String, Codable, CaseIterable, Identifiable, Sendab
 
 @Model
 final class Album {
-    /// MusicBrainz release MBID.
+    /// MusicBrainz release MBID, or a Discogs release / a record added by hand (see the prefixes below).
     @Attribute(.unique) var releaseID: String
     var releaseGroupID: String?
+    /// For a Discogs release: the same edition on MusicBrainz, when its barcode points to a single one.
+    var matchedReleaseID: String?
     var title: String
     var artist: String
     /// MusicBrainz sort name ("Prodigy, The"), used for ordering and the section index.
@@ -151,6 +153,19 @@ final class Album {
 extension Album {
     /// Start of the `releaseID` of records added by hand (not on MusicBrainz).
     static let manualIDPrefix = "local:"
+
+    /// Start of the `releaseID` of records found in the Discogs catalogue.
+    nonisolated static let discogsIDPrefix = "discogs:"
+
+    /// Number of the release on Discogs.
+    var discogsID: String? {
+        releaseID.hasPrefix(Self.discogsIDPrefix) ? String(releaseID.dropFirst(Self.discogsIDPrefix.count)) : nil
+    }
+
+    /// The release on MusicBrainz, when it is known there.
+    var musicBrainzID: String? {
+        isManual ? nil : discogsID == nil ? releaseID : matchedReleaseID
+    }
 
     /// Added by hand: no MusicBrainz page, track list or Cover Art Archive images.
     var isManual: Bool { releaseID.hasPrefix(Self.manualIDPrefix) }

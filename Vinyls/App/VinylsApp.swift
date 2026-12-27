@@ -25,6 +25,10 @@ struct RootView: View {
     @State private var searchText = ""
     @State private var searchTokens: [SearchToken] = []
     @State private var isSearching = false
+    /// Album pages open in the Collection tab.
+    @State private var collectionPath: [Album] = []
+    /// Album just added, that the collection is about to show and open.
+    @State private var addedAlbum: Album?
     @Environment(\.modelContext) private var modelContext
 
     /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types.
@@ -83,23 +87,39 @@ struct RootView: View {
         }
     }
 
+    /// Whatever the way it was added (scan, search, by hand): back to the collection, which scrolls
+    /// to the album and opens it.
+    private func show(_ album: Album) {
+        collectionPath = []
+        lastDestination = .collection
+        selection = .collection
+        isSearching = false
+        searchText = ""
+        searchTokens = []
+        menuClosedFor = nil
+        addedAlbum = album
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             Tab("Collection", systemImage: "music.note.square.stack.fill", value: .collection) {
-                NavigationStack {
-                    CollectionView(onScan: { selection = .scan })
+                NavigationStack(path: $collectionPath) {
+                    CollectionView(onScan: { selection = .scan }, revealing: addedAlbum) { album in
+                        addedAlbum = nil
+                        collectionPath = [album]
+                    }
                         .containerBackground(Color.appBackground, for: .navigation)
                         .ignoresTapsBehindBars()
                 }
             }
 
             Tab("Scan barcode", systemImage: "barcode.viewfinder", value: .scan) {
-                ScanView(isActive: selection == .scan, onSearch: openSearch) { selection = .collection }
+                ScanView(isActive: selection == .scan, onSearch: openSearch, onImported: show)
             }
 
             Tab(value: .search, role: .search) {
                 NavigationStack {
-                    CollectionView(search: searchScope, onScan: { selection = .scan })
+                    CollectionView(search: searchScope, onScan: { selection = .scan }, onAdded: show)
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
                         // After the menu's inset, so the rows beside the menu keep working.

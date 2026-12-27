@@ -8,7 +8,7 @@ struct ReleasePicker: View {
     let lookup: ReleaseLookup
     /// Opens the search tab: a scanned barcode MusicBrainz doesn't know may still be found by title.
     var onSearch: (() -> Void)?
-    var onImported: () -> Void
+    var onImported: (Album) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -47,9 +47,9 @@ struct ReleasePicker: View {
         .task(id: lookup) { await load() }
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $addingManually) {
-            ManualAlbumForm(lookup: lookup) {
+            ManualAlbumForm(lookup: lookup) { album in
                 dismiss()
-                onImported()
+                onImported(album)
             }
         }
     }
@@ -58,7 +58,7 @@ struct ReleasePicker: View {
     private var content: some View {
         switch phase {
         case .loading:
-            ProgressView("Searching MusicBrainz…")
+            ProgressView("Searching…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let error):
             ContentUnavailableView {
@@ -73,7 +73,7 @@ struct ReleasePicker: View {
             ContentUnavailableView {
                 Label("No Release Found", systemImage: "questionmark.circle")
             } description: {
-                Text("MusicBrainz doesn't know this record yet. You can add it yourself, with a photo of its cover.")
+                Text("This record isn't listed online yet. You can add it yourself, with a photo of its cover.")
             } actions: {
                 if case .barcode = lookup, let onSearch {
                     Button("Search by Title or Artist", systemImage: "magnifyingglass") {
@@ -103,6 +103,15 @@ struct ReleasePicker: View {
                     }
                 } header: {
                     ReleaseMatchNote(match: results.match)
+                } footer: {
+                    if case .catalog = results.source {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if case .barcode = lookup, results.releases.count > 1 {
+                                Text("Several pressings share this barcode. The catalog number on the spine or the label tells them apart.")
+                            }
+                            Text("Data provided by Discogs")
+                        }
+                    }
                 }
                 ManualAddSection { addingManually = true }
             }
@@ -121,10 +130,11 @@ struct ReleasePicker: View {
         phase = .loading
         do {
             let results = switch lookup {
-            case .barcode(let code): try await MusicBrainzClient.shared.releases(barcode: code)
-            case .text(let text): try await MusicBrainzClient.shared.releases(matching: text)
+            case .barcode(let code): try await ReleaseSearch.releases(barcode: code)
+            case .text(let text): try await ReleaseSearch.releases(matching: text)
             }
             phase = .loaded(results.vinylAndCDFirst)
+            ReleaseSearch.prefetchCovers(of: results)
         } catch is CancellationError {
         } catch {
             phase = .failed(error.localizedDescription)
@@ -134,7 +144,7 @@ struct ReleasePicker: View {
     private func loadMore(_ results: ReleaseResults) async {
         loadingMore = true
         defer { loadingMore = false }
-        guard let more = try? await MusicBrainzClient.shared.more(results) else { return }
+        guard let more = try? await ReleaseSearch.more(results) else { return }
         phase = .loaded(more.vinylAndCDFirst)
     }
 
@@ -150,9 +160,9 @@ struct ReleasePicker: View {
         importing = release.id
         defer { importing = nil }
         switch await AlbumImporter.importRelease(release, as: format, into: modelContext) {
-        case .added:
+        case .added(let album):
             dismiss()
-            onImported()
+            onImported(album)
         case .alreadyOwned(let album):
             message = String(localized: "“\(album.title)” is already in your collection.")
         }
@@ -302,7 +312,7 @@ private struct ReleaseThumbnail: View {
         .frame(width: min(side, 96), height: min(side, 96))
         .clipShape(.rect(cornerRadius: 4))
         .accessibilityHidden(true)
-        .task(id: release.id) { image = await ThumbnailCache.image(from: candidates) }
+        .task(id: candidates) { image = await ThumbnailCache.image(from: candidates) }
     }
 
     private var placeholder: some View {

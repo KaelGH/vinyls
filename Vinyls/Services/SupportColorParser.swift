@@ -35,7 +35,13 @@ nonisolated enum SupportColorParser {
         "colored", "coloured", "color", "colour", "couleur", "couleurs", "colorée", "coloree", "picture",
     ]
 
+    private static let otherParts: Set<String> = [
+        "label", "labels", "sleeve", "sleeves", "cover", "jacket", "sticker", "stickers", "obi", "print", "text",
+        "lettering", "number", "numbers", "logo", "logos", "inner", "inners", "tray", "case", "spine", "border",
+    ]
+
     static let clear = RGBColor(hex: 0xC9D3D6)
+    static let black = RGBColor(hex: 0x141414)
     static let defaultSplatter = RGBColor(hex: 0xF5F5F5)
 
     /// What the edition text says about the pressing, before cover colors are applied.
@@ -56,7 +62,9 @@ nonisolated enum SupportColorParser {
             .filter { !$0.isEmpty }
 
         var edition = Edition()
-        for word in words {
+        for (index, word) in words.enumerated() {
+            // "Red Labels", "Orange Sleeve": the color of something else.
+            if index + 1 < words.count, otherParts.contains(words[index + 1]) { continue }
             if let entry = namedColors.first(where: { $0.words.contains(word) }) {
                 edition.colors.append(entry.color)
             }
@@ -99,6 +107,7 @@ nonisolated enum SupportColorParser {
             // Two colors: background + splatter. Named colors first, then the cover palette.
             let base: RGBColor? = edition.colors.first ?? coverPalette.first ?? (edition.isTranslucent ? clear : nil)
             let accent: RGBColor = edition.colors.dropFirst().first.flatMap { $0 }
+                ?? (base != nil && edition.colors.count > 1 ? black : nil) // "Orange with Black Splatter"
                 ?? mostDistinct(from: base, in: coverPalette)
                 ?? base.map(companion(of:))
                 ?? defaultSplatter

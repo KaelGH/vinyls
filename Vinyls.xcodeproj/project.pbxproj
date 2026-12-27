@@ -36,6 +36,7 @@
 		B8E8C574A983B3A4F0705C14 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9995C1DB7AE26E9FFCF22C /* CollectionView.swift */; };
 		BD91029B4CCC92C7B4513A5C /* AlbumRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E768FD8EA3DB4F145162916 /* AlbumRow.swift */; };
 		BF2B047A9A7353266BBF47B7 /* FlatZoomTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */; };
+		C34E785B1B4E735D01D9B560 /* ReleaseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A13906FE2E07C590BD72AE1 /* ReleaseCatalog.swift */; };
 		C8A3FE90E15E7CD8C6D7A8DE /* DiscEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2208B819B2AB0E1EE9D6460 /* DiscEditor.swift */; };
 		E02EAA726D71C6561ED977DB /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DBC15CB85D9143CB82CC4F5F /* InfoPlist.xcstrings */; };
 		E0E404B1499A31E72565038A /* Album.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30EE4DBE408AB82FC797593 /* Album.swift */; };
@@ -67,9 +68,11 @@
 		37EB5239373FF1C027A2DFBF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3D3D883B7B50C1E60EB4692A /* DeviceTilt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTilt.swift; sourceTree = "<group>"; };
 		4037B5BA2677AD390A8823D5 /* ManualAlbumForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualAlbumForm.swift; sourceTree = "<group>"; };
+		467B9689BA31EFB01FA417E0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		47AB6048319A9883BE79A34C /* AlbumArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumArtwork.swift; sourceTree = "<group>"; };
 		4E768FD8EA3DB4F145162916 /* AlbumRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRow.swift; sourceTree = "<group>"; };
 		5DCF1027883A407A66AA65E2 /* VinylsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylsTests.swift; sourceTree = "<group>"; };
+		6A13906FE2E07C590BD72AE1 /* ReleaseCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseCatalog.swift; sourceTree = "<group>"; };
 		7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlatZoomTransition.swift; sourceTree = "<group>"; };
 		759BCFAAF3DEFC250B2EB0BA /* BarTouchGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTouchGuard.swift; sourceTree = "<group>"; };
 		80158E575AD11BBA70102F96 /* DebugData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugData.swift; sourceTree = "<group>"; };
@@ -129,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				9E9103F8CD3034690D576456 /* Assets.xcassets */,
+				467B9689BA31EFB01FA417E0 /* Info.plist */,
 				DBC15CB85D9143CB82CC4F5F /* InfoPlist.xcstrings */,
 				F01BD9BEB66B9D25C06EBDF7 /* Localizable.xcstrings */,
 				37EB5239373FF1C027A2DFBF /* PrivacyInfo.xcprivacy */,
@@ -232,6 +236,7 @@
 				F6B46B1AF789F40D52B54D06 /* FrameCropper.swift */,
 				D7BD7C30AF8B83747DF6DADF /* MediumPhotoAnalyzer.swift */,
 				A145191468A1A5BD0D91B737 /* MusicBrainz.swift */,
+				6A13906FE2E07C590BD72AE1 /* ReleaseCatalog.swift */,
 				B10C7B4CD17CBD54593F1265 /* SupportColorParser.swift */,
 			);
 			path = Services;
@@ -366,6 +371,7 @@
 				6ECF91661B513088CBB7458B /* MediumPhotoAnalyzer.swift in Sources */,
 				5A696B04DB1DE1DC1A1FBB13 /* MusicBrainz.swift in Sources */,
 				22A5FB4BDB3405FD0A87F462 /* OnlineReleasesSection.swift in Sources */,
+				C34E785B1B4E735D01D9B560 /* ReleaseCatalog.swift in Sources */,
 				395BBE6F91853C0679AFA24A /* ReleasePicker.swift in Sources */,
 				953470F68756761A2595D510 /* ScanView.swift in Sources */,
 				465E4DDFFECECCDF41E7173A /* SearchToken.swift in Sources */,
@@ -395,13 +401,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CATALOG_HOST = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Vinyls/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Vinyls looks up your records in the catalog hosted on your computer.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -443,13 +452,16 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CATALOG_HOST = "";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Vinyls/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Vinyls looks up your records in the catalog hosted on your computer.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

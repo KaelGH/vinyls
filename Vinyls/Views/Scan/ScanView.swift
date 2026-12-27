@@ -70,7 +70,7 @@ nonisolated enum ReleaseLookup: Identifiable, Hashable, Sendable {
 struct ScanView: View {
     var isActive: Bool
     var onSearch: () -> Void
-    var onImported: () -> Void
+    var onImported: (Album) -> Void
 
     @State private var lookup: ReleaseLookup?
     /// Number of scans, for the success haptic (rescanning the same code gives it again).
@@ -132,7 +132,7 @@ struct ScanView: View {
             .sheet(item: $lookup, onDismiss: {
                 closedAt = .now
             }) { lookup in
-                ReleasePicker(lookup: lookup, onSearch: onSearch) { onImported() }
+                ReleasePicker(lookup: lookup, onSearch: onSearch, onImported: onImported)
             }
         }
     }

@@ -21,6 +21,7 @@ struct AlbumRow: View {
         layout {
             AlbumArtwork(
                 cover: CoverCache.image(for: album),
+                isLoadingCover: CoverLoading.shared.contains(album),
                 format: album.format,
                 discs: album.discs,
                 labels: CoverCache.labels(for: album),
