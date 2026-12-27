@@ -38,6 +38,7 @@ enum AlbumImporter {
             album.coverData = await downsample(thumbnail, square: true)
         }
         context.insert(album)
+        CollectionHistory.shared.didAdd(album)
         try? context.save()
 
         // The album opens straight away: its cover and labels, which may take a while when
@@ -48,9 +49,10 @@ enum AlbumImporter {
     }
 
     /// Cover, then real labels + disc colors from the "Medium" photos, then cover palette as last
-    /// resort. Discs edited in the meantime are left alone.
-    private static func fetchArtwork(for album: Album) async {
-        let edition = album.edition, count = album.discs.count, original = album.discs
+    /// resort. Discs edited by the user, before or in the meantime, are left alone.
+    static func fetchArtwork(for album: Album) async {
+        let edition = album.edition, count = album.discs.count
+        let original = SupportColorParser.discs(from: edition, count: count)
         // The album may be deleted while its pictures load: nothing more is read from it then.
         await fetchStandInCover(for: album)
         guard album.modelContext != nil else { return }
@@ -130,6 +132,7 @@ enum AlbumImporter {
         }
         context.insert(album)
         try? context.save()
+        CollectionHistory.shared.didAdd(album)
         return album
     }
 

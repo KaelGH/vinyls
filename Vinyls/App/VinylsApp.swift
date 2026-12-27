@@ -25,11 +25,13 @@ struct RootView: View {
     @State private var searchText = ""
     @State private var searchTokens: [SearchToken] = []
     @State private var isSearching = false
-    /// Album pages open in the Collection tab.
+    /// Album pages open in each tab.
     @State private var collectionPath: [Album] = []
+    @State private var searchPath: [Album] = []
     /// Album just added, that the collection is about to show and open.
     @State private var addedAlbum: Album?
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
 
     /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types.
     @State private var menuClosedFor: SearchScope?
@@ -100,6 +102,28 @@ struct RootView: View {
         addedAlbum = album
     }
 
+    /// After an undo or redo: leaves the page of a removed album, and goes where the album brought
+    /// back or changed can be seen (its page, the search results, else the collection).
+    private func follow(_ change: CollectionHistory.Change) {
+        switch change.kind {
+        case .removed:
+            addedAlbum = nil
+            collectionPath.removeAll { $0.releaseID == change.releaseID }
+            searchPath.removeAll { $0.releaseID == change.releaseID }
+        case .shown:
+            if selection == .search {
+                if searchPath.last?.releaseID == change.releaseID { return }
+                searchPath = []
+                let album = CollectionHistory.album(change.releaseID, in: modelContext)
+                if searchScope.isActive, album?.matches(searchScope) == true { return }
+                lastDestination = .collection
+                isSearching = false
+            }
+            selection = .collection
+            if collectionPath.last?.releaseID != change.releaseID { collectionPath = [] }
+        }
+    }
+
     var body: some View {
         TabView(selection: $selection) {
             Tab("Collection", systemImage: "music.note.square.stack.fill", value: .collection) {
@@ -118,7 +142,7 @@ struct RootView: View {
             }
 
             Tab(value: .search, role: .search) {
-                NavigationStack {
+                NavigationStack(path: $searchPath) {
                     CollectionView(search: searchScope, onScan: { selection = .scan }, onAdded: show)
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
@@ -148,6 +172,13 @@ struct RootView: View {
         .background(Color.appBackground, ignoresSafeAreaEdges: .all)
         .tabViewSearchActivation(.searchTabSelection)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .undoResponder()
+        .onChange(of: undoManager, initial: true) { _, manager in
+            CollectionHistory.shared.undoManager = manager
+        }
+        .onChange(of: CollectionHistory.shared.lastChange) { _, change in
+            if let change { follow(change) }
+        }
         .onChange(of: selection) { _, tab in
             if tab != .search { lastDestination = tab }
         }
