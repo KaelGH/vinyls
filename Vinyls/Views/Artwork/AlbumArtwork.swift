@@ -299,6 +299,9 @@ enum CoverCache {
     static func image(for album: Album) -> UIImage? {
         let key = "\(album.releaseID)#\(album.artworkVersion)#cover" as NSString
         if let cached = cache.object(forKey: key) { return cached }
+        // A list may still draw the row of an album just deleted: SwiftData can't load its pictures
+        // anymore, and crashes when asked to.
+        guard album.modelContext != nil else { return nil }
         guard let image = decode(album.customCoverData ?? album.coverData) else { return nil }
         cache.setObject(image, forKey: key)
         return image
@@ -310,6 +313,7 @@ enum CoverCache {
         let isCustom = (style ?? album.labelStyle) == .custom
         let key = "\(album.releaseID)#\(album.artworkVersion)#labels#\(isCustom)" as NSString
         if let cached = labelCache.object(forKey: key) as? [UIImage] { return cached }
+        guard album.modelContext != nil else { return [] } // deleted: same as the cover
         let images = isCustom
             ? decodeLabel(album.customLabelData).map { [$0] } ?? []
             : album.labelPhotos.compactMap(decodeLabel)

@@ -37,10 +37,14 @@ enum AlbumImporter {
         context.insert(album)
 
         // Cover is fetched after insertion so the row appears immediately.
+        // The album may be deleted while its pictures load: nothing more is read from it then.
         await fetchCover(for: album)
+        guard album.modelContext != nil else { return .added(album) }
         // Real labels + disc colors from the "Medium" photos, then cover palette as last resort.
         let looks = await fetchMediumPhotos(for: album)
+        guard album.modelContext != nil else { return .added(album) }
         let palette = await album.coverData.asyncMap(coverPalette) ?? []
+        guard album.modelContext != nil else { return .added(album) }
         album.discs = SupportColorParser.discs(
             from: release.disambiguation,
             count: release.discCount,
@@ -84,9 +88,15 @@ enum AlbumImporter {
     /// Front cover from the Cover Art Archive. Offline, the thumbnail seen in the search results
     /// (kept on disk) stands in until the next launch fetches the real one.
     static func fetchCover(for album: Album) async {
-        switch await MusicBrainzClient.shared.frontCover(releaseID: album.releaseID, releaseGroupID: album.releaseGroupID) {
+        let cover = await MusicBrainzClient.shared.frontCover(
+            releaseID: album.releaseID, releaseGroupID: album.releaseGroupID
+        )
+        guard album.modelContext != nil else { return }
+        switch cover {
         case .found(let raw):
-            album.coverData = await downsample(raw, square: true)
+            let cover = await downsample(raw, square: true)
+            guard album.modelContext != nil else { return }
+            album.coverData = cover
             album.coverChecked = true
         case .missing:
             album.coverChecked = true
@@ -94,7 +104,9 @@ enum AlbumImporter {
             guard album.coverData == nil else { return }
             let urls = MusicBrainzClient.thumbnailURLs(releaseID: album.releaseID, releaseGroupID: album.releaseGroupID)
             guard let thumbnail = ThumbnailCache.cachedData(from: urls) else { return }
-            album.coverData = await downsample(thumbnail, square: true)
+            let cover = await downsample(thumbnail, square: true)
+            guard album.modelContext != nil else { return }
+            album.coverData = cover
         }
         album.artworkVersion += 1
     }
@@ -104,6 +116,7 @@ enum AlbumImporter {
         let descriptor = FetchDescriptor<Album>(predicate: #Predicate { !$0.coverChecked })
         guard let albums = try? context.fetch(descriptor) else { return }
         for album in albums {
+            guard album.modelContext != nil else { continue } // deleted since
             // Albums that already have their cover (imported before this flag existed) need no request.
             guard album.coverData == nil else {
                 album.coverChecked = true
@@ -111,10 +124,13 @@ enum AlbumImporter {
             }
             let untouched = album.discs == SupportColorParser.discs(from: album.edition, count: album.discs.count)
             await fetchCover(for: album)
+            guard album.modelContext != nil else { continue }
             if untouched, let cover = album.coverData {
+                let palette = await coverPalette(cover)
+                guard album.modelContext != nil else { continue }
                 album.discs = SupportColorParser.discs(
                     from: album.edition, count: album.discs.count,
-                    coverPalette: await coverPalette(cover), photoLooks: album.photoLooks ?? []
+                    coverPalette: palette, photoLooks: album.photoLooks ?? []
                 )
             }
             try? context.save()
@@ -133,7 +149,9 @@ enum AlbumImporter {
             return []
         }
 
-        guard let images = await MusicBrainzClient.shared.coverArtImages(releaseID: album.releaseID) else { return [] }
+        guard let images = await MusicBrainzClient.shared.coverArtImages(releaseID: album.releaseID),
+              album.modelContext != nil
+        else { return [] }
         let selected = MediumPhotoSelector.photos(for: count, from: images)
         guard selected.contains(where: { $0 != nil }) else {
             album.mediumPhotosChecked = true
@@ -156,6 +174,7 @@ enum AlbumImporter {
             results.append(analyzed[url])
         }
 
+        guard album.modelContext != nil else { return [] }
         let labels = results.compactMap { $0?.label }
         album.labelPhotos = labels.count == count ? labels : (labels.first.map { Array(repeating: $0, count: count) } ?? [])
         album.artworkVersion += 1
@@ -171,10 +190,13 @@ enum AlbumImporter {
         let descriptor = FetchDescriptor<Album>(predicate: #Predicate { !$0.mediumPhotosChecked })
         guard let albums = try? context.fetch(descriptor) else { return }
         for album in albums {
+            guard album.modelContext != nil else { continue } // deleted since
             let untouched = album.discs == SupportColorParser.discs(from: album.edition, count: album.discs.count)
             let looks = await fetchMediumPhotos(for: album)
+            guard album.modelContext != nil else { continue }
             if untouched, looks.contains(where: { $0 != nil }) {
                 let palette = await album.coverData.asyncMap(coverPalette) ?? []
+                guard album.modelContext != nil else { continue }
                 album.discs = SupportColorParser.discs(
                     from: album.edition, count: album.discs.count, coverPalette: palette, photoLooks: looks
                 )
