@@ -111,6 +111,8 @@ struct CollectionView: View {
         }
         .listStyle(.plain)
         .contentMargins(.bottom, BarTouchGuard.bottomMargin, for: .scrollContent)
+        // Not in search results: the online records below the albums don't tick.
+        .scrollTicks(enabled: !isSearching)
         .discsRollViewport()
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)

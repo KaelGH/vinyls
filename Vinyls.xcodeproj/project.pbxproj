@@ -44,6 +44,7 @@
 		E0E404B1499A31E72565038A /* Album.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30EE4DBE408AB82FC797593 /* Album.swift */; };
 		E11F5AF35FD50D943514C49A /* FormatChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EFC25DF4F299EB7AC17FC7 /* FormatChoice.swift */; };
 		E209FAD0A254AFDC22E5C581 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9E9103F8CD3034690D576456 /* Assets.xcassets */; };
+		E9DCD74D2D141EEC222BE6D2 /* ScrollTicks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83613135FA3EAA209D8C8743 /* ScrollTicks.swift */; };
 		F35B78AC6855A21982EB3C3C /* GuidedCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 212EF86E21336B6B18A280C6 /* GuidedCamera.swift */; };
 		F919F8A5B286BF4053741E70 /* ManualAlbumForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4037B5BA2677AD390A8823D5 /* ManualAlbumForm.swift */; };
 /* End PBXBuildFile section */
@@ -79,6 +80,7 @@
 		7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlatZoomTransition.swift; sourceTree = "<group>"; };
 		759BCFAAF3DEFC250B2EB0BA /* BarTouchGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarTouchGuard.swift; sourceTree = "<group>"; };
 		80158E575AD11BBA70102F96 /* DebugData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugData.swift; sourceTree = "<group>"; };
+		83613135FA3EAA209D8C8743 /* ScrollTicks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollTicks.swift; sourceTree = "<group>"; };
 		9E9103F8CD3034690D576456 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A145191468A1A5BD0D91B737 /* MusicBrainz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicBrainz.swift; sourceTree = "<group>"; };
 		A4003DE323DA081E3B89C039 /* AlbumImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumImporter.swift; sourceTree = "<group>"; };
@@ -166,6 +168,7 @@
 				BB9995C1DB7AE26E9FFCF22C /* CollectionView.swift */,
 				E2208B819B2AB0E1EE9D6460 /* DiscEditor.swift */,
 				7284D5CA06CF344FCFEFE6E1 /* FlatZoomTransition.swift */,
+				83613135FA3EAA209D8C8743 /* ScrollTicks.swift */,
 				ABE785B0E76D2A63A5102490 /* UndoResponder.swift */,
 			);
 			path = Collection;
@@ -381,6 +384,7 @@
 				C34E785B1B4E735D01D9B560 /* ReleaseCatalog.swift in Sources */,
 				395BBE6F91853C0679AFA24A /* ReleasePicker.swift in Sources */,
 				953470F68756761A2595D510 /* ScanView.swift in Sources */,
+				E9DCD74D2D141EEC222BE6D2 /* ScrollTicks.swift in Sources */,
 				465E4DDFFECECCDF41E7173A /* SearchToken.swift in Sources */,
 				3EAFC14CC92BDCB581207874 /* SearchTokenFont.swift in Sources */,
 				9C199BD4EA9A27724764C78A /* SearchTokenMenu.swift in Sources */,
