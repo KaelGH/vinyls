@@ -84,12 +84,15 @@ struct OnlineReleasesSection: View {
     /// Release waiting for the user to say which format they own.
     @State private var choosingFormat: MBRelease?
     @State private var added: MBRelease.ID?
+    @AppStorage("search.showsOnline") private var isExpanded = true
     @State private var addingManually: ReleaseLookup?
 
     var body: some View {
         Section {
             switch search.phase {
             case .idle:
+                EmptyView()
+            case _ where !isExpanded:
                 EmptyView()
             case .loading:
                 HStack(spacing: 10) {
@@ -132,11 +135,11 @@ struct OnlineReleasesSection: View {
             if search.phase != .idle {
                 VStack(alignment: .leading, spacing: 2) {
                     if case .loaded(let results) = search.phase, case .catalog = results.source {
-                        Text("Add from Discogs")
+                        ResultsSectionHeader(title: "Add from Discogs", isExpanded: $isExpanded)
                     } else {
-                        Text("Add a Record")
+                        ResultsSectionHeader(title: "Add a Record", isExpanded: $isExpanded)
                     }
-                    if case .loaded(let results) = search.phase, !results.releases.isEmpty {
+                    if isExpanded, case .loaded(let results) = search.phase, !results.releases.isEmpty {
                         ReleaseMatchNote(match: results.match)
                             .textCase(nil)
                             .font(.footnote)

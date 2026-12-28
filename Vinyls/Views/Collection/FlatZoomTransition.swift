@@ -6,9 +6,20 @@ extension View {
     /// navigation transitions of this navigation stack add (SwiftUI exposes no option for them), so
     /// a page just grows out of the list instead of floating over it as a card. Apply it to the
     /// root view of the stack, which is in the window before any transition starts.
-    func flatZoomTransition() -> some View {
-        background(FlatZoomTransition().accessibilityHidden(true))
+    /// `onPhase` tells where the page opened over that root view stands.
+    func flatZoomTransition(onPhase: @escaping (ZoomPhase) -> Void) -> some View {
+        background(FlatZoomTransition(onPhase: onPhase).accessibilityHidden(true))
     }
+}
+
+/// Where a page zooming out of the list, or back into it, stands.
+enum ZoomPhase {
+    case closed
+    /// On its way, or settling back into its row.
+    case moving
+    case open
+    /// Landed, but the list was scrolled before iOS was done moving the copy of the artwork.
+    case overtaken
 }
 
 /// While a navigation transition runs (push, pop, interactive swipe, drag down or pinch), looks
@@ -18,10 +29,27 @@ extension View {
 /// It only reads public UIView / CALayer properties, so if iOS draws the transition differently
 /// one day, it simply finds nothing to change.
 private struct FlatZoomTransition: UIViewRepresentable {
+    let onPhase: (ZoomPhase) -> Void
+
     func makeUIView(context: Context) -> Watcher { Watcher() }
-    func updateUIView(_ uiView: Watcher, context: Context) {}
+    func updateUIView(_ uiView: Watcher, context: Context) { uiView.onPhase = onPhase }
 
     final class Watcher: UIView {
+        var onPhase: (ZoomPhase) -> Void = { _ in }
+        private var phase = ZoomPhase.closed
+        /// Transition already followed to know where its page stands.
+        private weak var followed: AnyObject?
+        /// Opening transition already followed because its page is being closed before the end.
+        private weak var abandoned: AnyObject?
+        /// Closing transition whose page has landed back in the list.
+        private weak var landed: AnyObject?
+        /// What the window holds outside of transitions; anything else is there to animate one.
+        private var restingViews: [UIView] = []
+        /// Copies hidden because the list was scrolled before they had settled.
+        private var hiddenCopies: [UIView] = []
+        private var overtakenAt: CFTimeInterval = 0
+        /// Leaves the row the time to draw its own artwork before the copy goes, so it never blinks.
+        private static let twinDelay: CFTimeInterval = 0.03
         private weak var watchedWindow: UIWindow?
         private weak var navigation: UINavigationController?
         private var observer: CFRunLoopObserver?
@@ -30,6 +58,9 @@ private struct FlatZoomTransition: UIViewRepresentable {
         /// UIKit removes its animation containers a moment after the transition coordinator is
         /// gone: keep flattening that long.
         private static let afterTransition: CFTimeInterval = 0.5
+        /// When the page is about to land back in the list. UIKit only ends the transition more than
+        /// half a second later, long after it has faded the page out to show the row.
+        private static let landing: Duration = .milliseconds(120)
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -70,6 +101,15 @@ private struct FlatZoomTransition: UIViewRepresentable {
 
         private func flattenIfNeeded(force: Bool = false) {
             guard let window = watchedWindow else { return }
+            if phase != .closed, let navigation, navigation.viewControllers.count == 1, navigation.transitionCoordinator == nil {
+                if phase == .open {
+                    // A page closed without a transition.
+                    setPhase(.closed)
+                } else if CACurrentMediaTime() - lastTransition > Self.afterTransition {
+                    restoreCopy()
+                    setPhase(.closed)
+                }
+            }
             // A sheet, alert or menu presented over the app has its own shadow and dimming: never
             // touch them (their presentation also has a transition coordinator, seen through the
             // navigation controller, which must not count as a page transition).
@@ -79,8 +119,14 @@ private struct FlatZoomTransition: UIViewRepresentable {
             }
             let now = CACurrentMediaTime()
             if let navigation, let coordinator = navigation.transitionCoordinator,
-               Self.isPageTransition(coordinator, in: navigation) {
+               // A popped page leaves the navigation controller long before its transition ends.
+               coordinator === followed || Self.isPageTransition(coordinator, in: navigation) {
                 lastTransition = now
+                follow(coordinator, in: navigation)
+                landIfAbandoned(coordinator, in: navigation)
+                overtakeCopyIfScrolled(coordinator, in: navigation, window: window)
+            } else if now - lastTransition > Self.afterTransition {
+                restingViews = window.subviews
             }
             // The window always holds UIKit containers besides the root view: their presence
             // doesn't mean a transition is running, so the coordinator decides.
@@ -92,6 +138,99 @@ private struct FlatZoomTransition: UIViewRepresentable {
             // belongs to it, whatever its size (it shrinks while dragged down).
             for overlay in overlays { Self.flatten(overlay, size: size, anyShadow: true) }
             if let root { Self.flatten(root, size: size, anyShadow: false) }
+        }
+
+        /// Open once a page is fully open; moving again when it lands back in the list, a set time
+        /// after the back button, or after the finger lifts from a swipe that isn't cancelled.
+        private func follow(
+            _ coordinator: UIViewControllerTransitionCoordinator, in navigation: UINavigationController
+        ) {
+            guard followed !== coordinator else { return }
+            followed = coordinator
+            landed = nil
+            restoreCopy()
+            if coordinator.viewController(forKey: .to) !== navigation.viewControllers.first {
+                setPhase(.moving)
+                coordinator.animate(alongsideTransition: nil) { [weak self, weak navigation] context in
+                    guard !context.isCancelled, let navigation, navigation.viewControllers.count > 1 else { return }
+                    self?.setPhase(.open)
+                }
+            } else if coordinator.isInteractive {
+                coordinator.notifyWhenInteractionChanges { [weak self, weak coordinator] context in
+                    if !context.isCancelled, let coordinator { self?.land(coordinator) }
+                }
+            } else {
+                land(coordinator)
+            }
+        }
+
+        /// A page closed while it is still opening (UIKit takes about a second to end that transition,
+        /// well after the page looks open) isn't popped: its push is cancelled, and UIKit lets the
+        /// leaving page take every touch until the very end, a second after it is gone from the
+        /// screen. Once it has landed, let touches through to the list, as after a regular pop.
+        private func landIfAbandoned(
+            _ coordinator: UIViewControllerTransitionCoordinator, in navigation: UINavigationController
+        ) {
+            guard abandoned !== coordinator, coordinator.isCancelled, !coordinator.isInteractive,
+                  let page = coordinator.viewController(forKey: .to),
+                  page !== navigation.viewControllers.first else { return }
+            abandoned = coordinator
+            let landing = land(coordinator) { [weak page] in page?.view.isUserInteractionEnabled = false }
+            coordinator.animate(alongsideTransition: nil) { [weak page] _ in
+                landing.cancel()
+                page?.view.isUserInteractionEnabled = true
+            }
+        }
+
+        @discardableResult
+        private func land(
+            _ coordinator: UIViewControllerTransitionCoordinator, then action: @escaping () -> Void = {}
+        ) -> Task<Void, Never> {
+            Task { [weak self, weak coordinator] in
+                try? await Task.sleep(for: Self.landing)
+                // Not when another page was opened meanwhile.
+                guard !Task.isCancelled, let self, let coordinator, self.followed === coordinator else { return }
+                self.landed = coordinator
+                self.setPhase(.moving)
+                action()
+            }
+        }
+
+        /// Scrolling the list right after a page landed: the row takes over from the copy of its
+        /// artwork, which UIKit still animates over the window and which would trail behind the list.
+        private func overtakeCopyIfScrolled(
+            _ coordinator: UIViewControllerTransitionCoordinator, in navigation: UINavigationController, window: UIWindow
+        ) {
+            guard landed === coordinator else { return }
+            if phase == .moving {
+                guard let root = navigation.viewControllers.first?.viewIfLoaded,
+                      let list = Self.list(in: root), list.isDragging else { return }
+                overtakenAt = CACurrentMediaTime()
+                setPhase(.overtaken)
+            } else if phase == .overtaken, hiddenCopies.isEmpty, CACurrentMediaTime() - overtakenAt > Self.twinDelay {
+                hiddenCopies = window.subviews.filter { view in !view.isHidden && !restingViews.contains { $0 === view } }
+                for copy in hiddenCopies { copy.isHidden = true }
+            }
+        }
+
+        /// UIKit may use its containers again for the next page.
+        private func restoreCopy() {
+            for copy in hiddenCopies { copy.isHidden = false }
+            hiddenCopies = []
+        }
+
+        private func setPhase(_ phase: ZoomPhase) {
+            guard self.phase != phase else { return }
+            self.phase = phase
+            onPhase(phase)
+        }
+
+        private static func list(in view: UIView) -> UICollectionView? {
+            if let list = view as? UICollectionView { return list }
+            for subview in view.subviews {
+                if let list = list(in: subview) { return list }
+            }
+            return nil
         }
 
         /// A push or pop of this stack: both ends are its own pages (not a presented sheet).

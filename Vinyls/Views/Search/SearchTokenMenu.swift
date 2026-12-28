@@ -29,7 +29,9 @@ struct SearchTokenMenu: View {
         let format = tokens.lazy.compactMap(\.format).first
         let candidates = albums.filter { format == nil || $0.format == format }
         var result: [SearchSuggestion] = []
-        if let best = CollectionCompletion.best(for: query, in: candidates.map { ($0.artist, $0.title) }) {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let best = CollectionCompletion.best(for: query, in: candidates.map { ($0.artist, $0.title) },
+            tracks: candidates.map { $0.tracks(matching: text).map(\.title) }) {
             result.append(.collection(best))
         }
         let scoped = SearchToken.suggestions(after: tokens).filter { $0 != .collection }
@@ -86,7 +88,12 @@ struct SearchTokenMenu: View {
 
     private func icon(_ suggestion: SearchSuggestion) -> String {
         switch suggestion {
-        case .collection(let completion): completion.kind == .artist ? "music.mic" : "music.note.square.stack"
+        case .collection(let completion):
+            switch completion.kind {
+            case .artist: "music.mic"
+            case .title: "music.note.square.stack"
+            case .track: "music.note"
+            }
         case .scoped(let token): token.systemImage
         }
     }
@@ -95,14 +102,20 @@ struct SearchTokenMenu: View {
     private func label(_ suggestion: SearchSuggestion) -> Text {
         switch suggestion {
         case .collection(let completion):
-            let text = completion.text
-            guard let range = text.range(of: query.trimmingCharacters(in: .whitespaces),
-                                         options: [.caseInsensitive, .diacriticInsensitive]) else {
-                return Text(text)
-            }
-            return Text("\(Text(text[..<range.lowerBound]).foregroundStyle(.secondary))\(Text(text[range]))\(Text(text[range.upperBound...]).foregroundStyle(.secondary))")
+            return Text(completion.text, highlighting: query)
         case .scoped(let token):
             return Text("\(Text("\(token.label):").foregroundStyle(.secondary)) \(query)")
         }
+    }
+}
+
+extension Text {
+    /// The searched part in primary, the rest in secondary (as in Photos).
+    init(_ text: String, highlighting query: String) {
+        guard let range = text.rangeOfSearch(query.trimmingCharacters(in: .whitespaces)) else {
+            self.init(text)
+            return
+        }
+        self.init("\(Text(text[..<range.lowerBound]).foregroundStyle(.secondary))\(Text(text[range]))\(Text(text[range.upperBound...]).foregroundStyle(.secondary))")
     }
 }
