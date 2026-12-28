@@ -61,6 +61,8 @@ nonisolated struct Track: Codable, Hashable, Sendable {
     var title: String
     /// Duration in milliseconds, when known.
     var length: Int?
+    /// Liked by the user (optional so tracks saved before the ratings still decode).
+    var isLiked: Bool?
 
     var duration: Duration? { length.map { .milliseconds($0) } }
 }
@@ -120,6 +122,8 @@ final class Album {
     /// Bumped whenever one of the images above changes, so decoded images can be cached by
     /// album and version without reading the (externally stored) image data on every render.
     var artworkVersion: Int = 0
+    /// Stars given by the user, from 1 to 5.
+    var rating: Int?
 
     init(
         releaseID: String,

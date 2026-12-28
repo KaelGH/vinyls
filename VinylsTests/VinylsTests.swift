@@ -667,6 +667,35 @@ struct ReleaseCatalogTests {
         #expect(self.album() == nil)
     }
 
+    @Test func undoesRatingsAndLikesOneByOne() throws {
+        let album = try addAlbum()
+        album.tracks = [Track(disc: 1, number: "A1", title: "One"), Track(disc: 1, number: "A2", title: "One")]
+        act { history.rate(album, 4) }
+        act { history.rate(album, 5) }
+        act { history.toggleLike(at: 1, of: album) }
+        #expect(album.tracks?.map(\.isLiked) == [nil, true])
+        // Deleting then restoring the album keeps them.
+        act { history.delete(album) }
+        undoManager.undo()
+        let restored = try #require(self.album())
+        #expect(restored.rating == 5)
+        #expect(restored.tracks?.map(\.isLiked) == [nil, true])
+        undoManager.undo()
+        #expect(restored.tracks?.map(\.isLiked) == [nil, nil])
+        undoManager.undo()
+        #expect(restored.rating == 4)
+        undoManager.undo()
+        #expect(restored.rating == nil)
+        undoManager.redo()
+        #expect(restored.rating == 4)
+    }
+
+    /// Tracks saved before the likes have no such key.
+    @Test func decodesTracksSavedBeforeTheLikes() throws {
+        let saved = Data(#"{"disc":1,"number":"A1","title":"One","length":1000}"#.utf8)
+        #expect(try JSONDecoder().decode(Track.self, from: saved).isLiked == nil)
+    }
+
     @Test func anEditWithoutChangeIsNoAction() throws {
         let album = try addAlbum()
         undoManager.removeAllActions()

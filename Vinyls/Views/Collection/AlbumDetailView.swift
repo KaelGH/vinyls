@@ -52,7 +52,9 @@ struct AlbumDetailView: View {
             .padding(.top, 8)
             .padding(.bottom, 32)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Rounded: the zoom measures 375.0000000000001 for 375, and the artwork sized from it would
+        // change the measure again, endlessly.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .containerBackground(Color.appBackground, for: .navigation)
         .navigationBarTitleDisplayMode(.inline)
@@ -106,6 +108,9 @@ struct AlbumDetailView: View {
             Text(details)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            RatingControl(rating: album.rating) { rating in
+                CollectionHistory.shared.rate(album, rating)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -123,7 +128,9 @@ struct AlbumDetailView: View {
     @ViewBuilder
     private var tracks: some View {
         if let tracks = album.tracks, !tracks.isEmpty {
-            TrackList(tracks: tracks)
+            TrackList(tracks: tracks) { index in
+                CollectionHistory.shared.toggleLike(at: index, of: album)
+            }
         } else if isLoading {
             ProgressView().padding(.top, 16)
         } else if let loadError {
@@ -211,14 +218,16 @@ private struct DetailArtwork: View {
     }
 }
 
-/// Tracks grouped by disc ("Disc 2" headers only for multi-disc releases), with the total duration.
+/// Tracks grouped by disc ("Disc 2" headers only for multi-disc releases), with a heart to like each one and the total duration.
 private struct TrackList: View {
     let tracks: [Track]
+    /// Gets the position of the track in `tracks`.
+    let onToggleLike: (Int) -> Void
 
     @ScaledMetric(relativeTo: .body) private var numberWidth: CGFloat = 28
 
     var body: some View {
-        let discs = Dictionary(grouping: tracks, by: \.disc).sorted { $0.key < $1.key }
+        let discs = Dictionary(grouping: Array(tracks.enumerated()), by: \.element.disc).sorted { $0.key < $1.key }
         VStack(alignment: .leading, spacing: 0) {
             ForEach(discs, id: \.key) { disc, tracks in
                 if discs.count > 1 {
@@ -228,9 +237,9 @@ private struct TrackList: View {
                         .padding(.bottom, 4)
                         .accessibilityAddTraits(.isHeader)
                 }
-                ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
-                    row(track)
-                    if index < tracks.count - 1 {
+                ForEach(tracks, id: \.offset) { index, track in
+                    row(track, at: index)
+                    if index != tracks.last?.offset {
                         Divider().padding(.leading, numberWidth + 12)
                     }
                 }
@@ -240,8 +249,9 @@ private struct TrackList: View {
         }
     }
 
-    private func row(_ track: Track) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+    private func row(_ track: Track, at index: Int) -> some View {
+        let isLiked = track.isLiked == true
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(track.number)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -253,10 +263,26 @@ private struct TrackList: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            // Not a button, which fades its label from one heart to the other.
+            Group {
+                if isLiked { Image(systemName: "heart.fill") } else { Image(systemName: "heart") }
+            }
+            .animation(nil, value: isLiked)
+            .foregroundStyle(.secondary)
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
+            .onTapGesture { onToggleLike(index) }
+            // 44 pt to touch, without making the row taller or moving the heart off the margin.
+            .padding(.vertical, -11)
+            .padding(.horizontal, -11)
+            .accessibilityHidden(true)
         }
         .font(.body)
         .padding(.vertical, 11)
+        .sensoryFeedback(.selection, trigger: isLiked)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(isLiked ? Text("Liked") : Text(verbatim: ""))
+        .accessibilityAction(named: isLiked ? Text("Unlike") : Text("Like")) { onToggleLike(index) }
     }
 
     /// "12 tracks, 45 minutes"

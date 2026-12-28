@@ -17,6 +17,28 @@
         }
       }
     },
+    "^[%lld star](inflect: true) out of 5" : {
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld étoile sur 5"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld étoiles sur 5"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "fr" : {
@@ -520,6 +542,26 @@
         }
       }
     },
+    "Like" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J’aime"
+          }
+        }
+      }
+    },
+    "Liked" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aimé"
+          }
+        }
+      }
+    },
     "MusicBrainz Cover" : {
       "localizations" : {
         "fr" : {
@@ -650,6 +692,16 @@
         }
       }
     },
+    "Not Rated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans note"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "fr" : {
@@ -726,6 +778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Violet"
+          }
+        }
+      }
+    },
+    "Rating" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
           }
         }
       }
@@ -1104,12 +1166,58 @@
         }
       }
     },
+    "undo.like" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le « j’aime »"
+          }
+        }
+      }
+    },
+    "undo.rating" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la note de l’album"
+          }
+        }
+      }
+    },
     "Unknown artist" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Artiste inconnu"
+          }
+        }
+      }
+    },
+    "Unlike" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’aime plus"
           }
         }
       }

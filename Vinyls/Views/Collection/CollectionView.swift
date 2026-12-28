@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 enum CollectionSort: String, CaseIterable, Identifiable {
-    case artist, title, year, recentlyAdded
+    case artist, title, year, rating, recentlyAdded
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum CollectionSort: String, CaseIterable, Identifiable {
         case .artist: "Artist"
         case .title: "Title"
         case .year: "Year"
+        case .rating: "Rating"
         case .recentlyAdded: "Recently Added"
         }
     }
@@ -20,6 +21,7 @@ enum CollectionSort: String, CaseIterable, Identifiable {
         case .artist: "music.mic"
         case .title: "textformat"
         case .year: "calendar"
+        case .rating: "star"
         case .recentlyAdded: "clock"
         }
     }
@@ -55,7 +57,7 @@ struct CollectionView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            list.task(id: revealing?.releaseID) {
+            list(proxy).task(id: revealing?.releaseID) {
                 guard let album = revealing else { return }
                 do {
                     // The row must be there and at rest: the page zooms out of it.
@@ -84,7 +86,7 @@ struct CollectionView: View {
     }
 
     @ViewBuilder
-    private var list: some View {
+    private func list(_ proxy: ScrollViewProxy) -> some View {
         let sections = isSearching ? Self.merged(makeSections()) : makeSections()
         let tracks = isSearching ? foundTracks : []
 
@@ -146,6 +148,10 @@ struct CollectionView: View {
             AlbumDetailView(album: page.album)
                 .navigationTransition(.zoom(sourceID: page.zoomSource, in: zoom))
                 .onAppear { openSource = page.zoomSource }
+                // Rating it moves its row: the list follows, for the page to zoom back into it.
+                .onChange(of: page.album.rating) {
+                    if sort == .rating, !isSearching { reveal(page.album.releaseID, with: proxy) }
+                }
         }
         // Watched from the list, which is on screen before the album page is: the page only joins
         // the window after the first frames of the zoom.
@@ -197,6 +203,14 @@ struct CollectionView: View {
                 .map { AlbumSection(id: $0, indexLabel: $0, albums: grouped[$0] ?? []) }
         case .year:
             let sorted = filtered.sorted { ($0.year ?? .max) < ($1.year ?? .max) }
+            return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
+        case .rating:
+            // Best first, then the albums without a rating.
+            let sorted = filtered.sorted {
+                guard $0.rating == $1.rating else { return ($0.rating ?? 0) > ($1.rating ?? 0) }
+                let order = $0.artistSortName.localizedStandardCompare($1.artistSortName)
+                return order == .orderedSame ? ($0.year ?? 0) < ($1.year ?? 0) : order == .orderedAscending
+            }
             return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
         case .recentlyAdded:
             let sorted = filtered.sorted { $0.addedAt > $1.addedAt }
