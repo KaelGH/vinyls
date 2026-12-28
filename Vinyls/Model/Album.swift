@@ -192,10 +192,17 @@ extension Album {
         return String(first).uppercased()
     }
 
+    /// Whether the album itself matches, whatever its tracks (see `tracks(matching:)`).
     func matches(_ query: String) -> Bool {
         guard !query.isEmpty else { return true }
         return [title, artist, edition ?? "", year.map(String.init) ?? "", barcode ?? ""]
-            .contains { $0.localizedStandardContains(query) }
+            .contains { $0.rangeOfSearch(query) != nil }
+    }
+
+    /// Tracks whose title contains the text, from 2 characters: a single letter is in nearly all of them.
+    func tracks(matching query: String) -> [Track] {
+        guard query.count >= 2 else { return [] }
+        return (tracks ?? []).filter { $0.title.rangeOfSearch(query) != nil }
     }
 
     /// "2 vinyls, red splatter": what the (decorative) artwork shows, for VoiceOver.

@@ -699,3 +699,113 @@ struct ScrollTicksTests {
         #expect(ScrollTicks.steps(scrolled: 90, scrollable: -200, step: 132) == 0)
     }
 }
+
+@MainActor @Suite struct TrackSearchTests {
+    private let container: ModelContainer
+
+    init() throws {
+        container = try ModelContainer(for: Album.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    private func album(_ id: String = "a", tracks: [String]?) -> Album {
+        let album = Album(releaseID: id, title: "Discovery", artist: "Daft Punk", format: .vinyl, discs: [.standard])
+        album.tracks = tracks?.enumerated().map { Track(disc: 1, number: "A\($0 + 1)", title: $1) }
+        container.mainContext.insert(album)
+        return album
+    }
+
+    @Test func findsAnAlbumByOneOfItsTracks() {
+        let album = album(tracks: ["One More Time", "Aérodynamic", "Digital Love"])
+        #expect(album.tracks(matching: SearchScope(text: "aerodyn")).map(\.number) == ["A2"])
+        // Listed with the tracks, not the albums.
+        #expect(!album.matches(SearchScope(text: "aerodyn")))
+        #expect(album.tracks(matching: SearchScope(text: "veridis")).isEmpty)
+    }
+
+    @Test func artistAndFormatTokensStillNarrowTheSearch() {
+        let album = album(tracks: ["Digital Love"])
+        #expect(album.tracks(matching: SearchScope(text: "digital", tokens: [.artist])).isEmpty)
+        #expect(album.tracks(matching: SearchScope(text: "digital", tokens: [.cd])).isEmpty)
+        #expect(album.tracks(matching: SearchScope(text: "digital", tokens: [.vinyl])).count == 1)
+    }
+
+    @Test func oneLetterDoesNotSearchTheTracks() {
+        #expect(album(tracks: ["Voyager"]).tracks(matching: "v").isEmpty)
+    }
+
+    @Test func closestTitlesComeFirst() {
+        let albums = [album("a", tracks: ["Breathe", "Around the World"]), album("b", tracks: ["The Way", "Another"])]
+        #expect(FoundTrack.all(in: albums, matching: SearchScope(text: "the")).map(\.track.title)
+            == ["The Way", "Around the World", "Another", "Breathe"])
+    }
+
+    @Test func sameTitleTwiceIsTwoRows() {
+        let found = FoundTrack.all(in: [album(tracks: ["Intro", "Intro"])], matching: SearchScope(text: "intro"))
+        #expect(found.map(\.number) == ["A1", "A2"])
+        #expect(Set(found.map(\.id)).count == 2)
+    }
+
+    @Test func pageZoomsOutOfTheTappedRow() {
+        let found = FoundTrack.all(in: [album(tracks: ["Intro", "Intro"])], matching: SearchScope(text: "intro"))
+        let sources = found.map { AlbumPage($0.album, from: $0.id).zoomSource } + [AlbumPage(found[0].album).zoomSource]
+        #expect(Set(sources).count == 3)
+        #expect(sources[1] == AnyHashable(found[1].id))
+        #expect(sources[2] == AnyHashable(found[0].album.persistentModelID))
+    }
+
+    @Test func numberTellsTheDiscWhenNeeded() {
+        let album = album(tracks: nil)
+        album.tracks = [Track(disc: 1, number: "4", title: "One"), Track(disc: 2, number: "4", title: "Two")]
+        #expect(FoundTrack.all(in: [album], matching: SearchScope(text: "two")).map(\.number) == ["2-4"])
+    }
+
+    @Test func apostrophesAreAlike() {
+        let album = album(tracks: ["Don\u{2019}t Stop"])
+        #expect(album.tracks(matching: "don't").count == 1)
+        #expect(album.tracks(matching: "DON\u{2019}T s").count == 1)
+        let title = "Ça c\u{2019}est Don\u{2019}t"
+        #expect(title.rangeOfSearch("don't").map { String(title[$0]) } == "Don\u{2019}t")
+    }
+
+    @Test func completionProposesTracksLast() {
+        let albums = [(artist: "Daft Punk", title: "Discovery"), (artist: "Muse", title: "Drones")]
+        let tracks = [["Digital Love", "Digital Love"], ["Drill Sergeant"]]
+        #expect(CollectionCompletion.best(for: "digi", in: albums, tracks: tracks)
+            == CollectionCompletion(kind: .track, text: "Digital Love", count: 1))
+        #expect(CollectionCompletion.best(for: "dr", in: albums, tracks: tracks)?.kind == .title)
+    }
+
+    @Test func missingTracksAreFetchedOnce() async {
+        let known = album("known", tracks: ["Voyager"]), missing = album("missing", tracks: nil)
+        let manual = album(Album.manualIDPrefix + "x", tracks: nil)
+        var asked: [String] = []
+        await AlbumImporter.enrichMissingTracks(in: container.mainContext) { album in
+            asked.append(album.releaseID)
+            return [Track(disc: 1, number: "1", title: "Face to Face")]
+        }
+        #expect(asked == ["missing"])
+        #expect(missing.tracks?.map(\.title) == ["Face to Face"])
+        #expect(known.tracks?.map(\.title) == ["Voyager"])
+        #expect(manual.tracks == nil)
+    }
+
+    @Test func offlineGivesUpAfterAFewAlbums() async {
+        for index in 0..<10 { _ = album("\(index)", tracks: nil) }
+        var asked = 0
+        await AlbumImporter.enrichMissingTracks(in: container.mainContext) { _ in
+            asked += 1
+            throw URLError(.notConnectedToInternet)
+        }
+        #expect(asked == 3)
+    }
+
+    /// Typing stays smooth with a big collection: a key press reads the tracks a few times.
+    @Test func bigCollectionIsSearchedQuickly() throws {
+        for index in 0..<500 { _ = album("\(index)", tracks: (0..<15).map { "Some track title \($0)" }) }
+        try container.mainContext.save()
+        let albums = try container.mainContext.fetch(FetchDescriptor<Album>())
+        let time = ContinuousClock().measure { _ = FoundTrack.all(in: albums, matching: SearchScope(text: "title 14")) }
+        print("SEARCH500 \(time)")
+        #expect(time < .seconds(1))
+    }
+}

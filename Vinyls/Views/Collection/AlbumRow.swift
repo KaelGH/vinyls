@@ -77,14 +77,63 @@ struct BarcodeText: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Zoom source of the page last opened over the list (see `AlbumPage.zoomSource`).
+    @Entry var openZoomSource: AnyHashable?
+    /// Where that page stands.
+    @Entry var zoomPhase = ZoomPhase.closed
+}
+
 extension View {
     /// Source of a zoom navigation transition, when there is a namespace.
     @ViewBuilder
     func zoomSource(id: some Hashable, in namespace: Namespace.ID?) -> some View {
         if let namespace {
-            matchedTransitionSource(id: id, in: namespace)
+            modifier(ZoomSource(id: AnyHashable(id), namespace: namespace))
         } else {
             self
         }
+    }
+}
+
+/// iOS hides the source while its page is open with a rendering-only override (the layer itself
+/// stays opaque), and on a real iPhone some artworks were still seen in the list behind their open
+/// page. So the list hides it too, from outside the source, whose copy the transition animates.
+///
+/// When the list is scrolled while that copy is still settling into the row, the copy trails behind
+/// the list instead of moving with it, and iOS keeps the source hidden until it is done. The row then
+/// shows a twin of the artwork that iOS knows nothing about. The twin is laid out, unseen, as soon as
+/// the page opens, so that its cover is already loaded when it is needed.
+private struct ZoomSource: ViewModifier {
+    let id: AnyHashable
+    let namespace: Namespace.ID
+
+    @Environment(\.openZoomSource) private var openSource
+    @Environment(\.zoomPhase) private var openPhase
+
+    func body(content: Content) -> some View {
+        let phase = openSource == id ? openPhase : .closed
+        content
+            .matchedTransitionSource(id: id, in: namespace)
+            // Clipped away rather than transparent: the copy would turn transparent as well.
+            .clipShape(ZoomSourceClip(isHidden: phase == .open || phase == .overtaken))
+            .overlay {
+                if phase != .closed {
+                    content
+                        .clipShape(ZoomSourceClip(isHidden: phase != .overtaken))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(nil, value: phase)
+    }
+}
+
+/// Nothing when hidden, otherwise everything, overflow included.
+private nonisolated struct ZoomSourceClip: Shape {
+    let isHidden: Bool
+
+    func path(in rect: CGRect) -> Path {
+        Path(isHidden ? .zero : rect.insetBy(dx: -200, dy: -200))
     }
 }

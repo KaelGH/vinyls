@@ -36,14 +36,20 @@ struct CollectionView: View {
     var onRevealed: (Album) -> Void = { _ in }
     /// A record was added from the online results.
     var onAdded: (Album) -> Void = { _ in }
+    /// A track found by the search was tapped: opens its album.
+    var onOpen: (AlbumPage) -> Void = { _ in }
 
     @Query private var albums: [Album]
     @AppStorage("collection.sort") private var sort: CollectionSort = .artist
     @State private var choosingIcon = false
+    @AppStorage("search.showsAlbums") private var showsAlbums = true
     @AppStorage("collection.format") private var formatFilter: String = "all"
     @State private var editing: Album?
     @State private var onlineSearch = OnlineReleaseSearch()
     @Namespace private var zoom
+    /// Row of the last page opened, hidden in the list while the page covers it.
+    @State private var openSource: AnyHashable?
+    @State private var zoomPhase = ZoomPhase.closed
 
     private var isSearching: Bool { search.isActive }
 
@@ -80,13 +86,14 @@ struct CollectionView: View {
     @ViewBuilder
     private var list: some View {
         let sections = isSearching ? Self.merged(makeSections()) : makeSections()
+        let tracks = isSearching ? foundTracks : []
 
         List {
             ForEach(sections) { section in
                 Section {
-                    ForEach(section.albums) { album in
-                        NavigationLink(value: album) {
-                            AlbumRow(album: album, zoomNamespace: zoom, showsBarcode: isSearching)
+                    ForEach(isSearching && !showsAlbums ? [] : section.albums) { album in
+                        NavigationLink(value: AlbumPage(album)) {
+                            AlbumRow(album: album, zoomNamespace: zoom, showsBarcode: isBarcodeTyped)
                         }
                         .navigationLinkIndicatorVisibility(.hidden)
                             .listRowSeparator(.hidden)
@@ -100,10 +107,17 @@ struct CollectionView: View {
                             .contextMenu { contextMenu(album) }
                     }
                 } header: {
-                    // While searching, the matches form one titled section, above the MusicBrainz one.
-                    if isSearching { Text("My Collection") }
+                    // While searching, the matches form one titled section, above the tracks and the online records.
+                    if isSearching {
+                        ResultsSectionHeader(title: "Albums", count: section.albums.count, isExpanded: $showsAlbums)
+                    }
                 }
                 .sectionIndexLabel(section.indexLabel)
+            }
+            if !tracks.isEmpty {
+                FoundTracksSection(tracks: tracks, query: search.query, zoomNamespace: zoom) { found in
+                    onOpen(AlbumPage(found.album, from: found.id))
+                }
             }
             if search.includesMusicBrainz {
                 OnlineReleasesSection(search: onlineSearch, onAdded: onAdded)
@@ -121,20 +135,23 @@ struct CollectionView: View {
         .scrollDismissesKeyboard(.immediately)
         .listSectionIndexVisibility(sort.usesIndex ? .visible : .hidden)
         .animation(.default, value: sort)
-        .overlay { emptyState(isEmpty: sections.isEmpty) }
+        .overlay { emptyState(isEmpty: sections.isEmpty && tracks.isEmpty) }
         .task(id: search.onlineKey) { await onlineSearch.load(search) }
         // Photos-style title: large, left-aligned on the same row as the toolbar actions,
         // and fixed (it doesn't move or resize while the list scrolls).
         .navigationTitle("Collection")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .navigationDestination(for: Album.self) { album in
-            AlbumDetailView(album: album)
-                .navigationTransition(.zoom(sourceID: album.persistentModelID, in: zoom))
+        .navigationDestination(for: AlbumPage.self) { page in
+            AlbumDetailView(album: page.album)
+                .navigationTransition(.zoom(sourceID: page.zoomSource, in: zoom))
+                .onAppear { openSource = page.zoomSource }
         }
         // Watched from the list, which is on screen before the album page is: the page only joins
         // the window after the first frames of the zoom.
-        .flatZoomTransition()
+        .flatZoomTransition { zoomPhase = $0 }
+        .environment(\.openZoomSource, openSource)
+        .environment(\.zoomPhase, zoomPhase)
         .sheet(item: $editing) { album in
             DiscEditor(album: album)
         }
@@ -185,6 +202,16 @@ struct CollectionView: View {
             let sorted = filtered.sorted { $0.addedAt > $1.addedAt }
             return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
         }
+    }
+
+    private var foundTracks: [FoundTrack] {
+        let format = search.format ?? MediaFormat(rawValue: formatFilter)
+        return FoundTrack.all(in: albums.filter { format == nil || $0.format == format }, matching: search)
+    }
+
+    /// Albums then show their barcode, to compare editions with the record in hand.
+    private var isBarcodeTyped: Bool {
+        search.query.count >= 4 && search.query.allSatisfy { $0.isNumber || $0 == " " }
     }
 
     private static func merged(_ sections: [AlbumSection]) -> [AlbumSection] {

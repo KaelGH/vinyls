@@ -268,6 +268,32 @@ enum AlbumImporter {
         }
     }
 
+    /// Track lists of the albums that were never opened. Offline or with MusicBrainz too busy, the
+    /// rest waits for the next launch.
+    static func enrichMissingTracks(
+        in context: ModelContext, fetch: @MainActor (Album) async throws -> [Track] = ReleaseSearch.tracks
+    ) async {
+        // Filtered here: a predicate can't look into the encoded tracks.
+        let albums = ((try? context.fetch(FetchDescriptor<Album>())) ?? []).filter { $0.tracks == nil && !$0.isManual }
+        var failures = 0
+        for album in albums {
+            // Deleted or opened since.
+            guard album.modelContext != nil, album.tracks == nil else { continue }
+            do {
+                let tracks = try await fetch(album)
+                guard album.modelContext != nil else { continue }
+                album.tracks = tracks
+                try? context.save()
+                failures = 0
+            } catch CatalogError.unavailable {
+                // Only on Discogs: says nothing about the others.
+            } catch {
+                failures += 1
+                if failures == 3 || Task.isCancelled { return }
+            }
+        }
+    }
+
     @concurrent
     static func analyzeMedium(_ data: Data) async -> MediumPhotoAnalyzer.Result {
         MediumPhotoAnalyzer.analyze(data)

@@ -26,8 +26,8 @@ struct RootView: View {
     @State private var searchTokens: [SearchToken] = []
     @State private var isSearching = false
     /// Album pages open in each tab.
-    @State private var collectionPath: [Album] = []
-    @State private var searchPath: [Album] = []
+    @State private var collectionPath: [AlbumPage] = []
+    @State private var searchPath: [AlbumPage] = []
     /// Album just added, that the collection is about to show and open.
     @State private var addedAlbum: Album?
     @Environment(\.modelContext) private var modelContext
@@ -108,19 +108,20 @@ struct RootView: View {
         switch change.kind {
         case .removed:
             addedAlbum = nil
-            collectionPath.removeAll { $0.releaseID == change.releaseID }
-            searchPath.removeAll { $0.releaseID == change.releaseID }
+            collectionPath.removeAll { $0.album.releaseID == change.releaseID }
+            searchPath.removeAll { $0.album.releaseID == change.releaseID }
         case .shown:
             if selection == .search {
-                if searchPath.last?.releaseID == change.releaseID { return }
+                if searchPath.last?.album.releaseID == change.releaseID { return }
                 searchPath = []
                 let album = CollectionHistory.album(change.releaseID, in: modelContext)
-                if searchScope.isActive, album?.matches(searchScope) == true { return }
+                if searchScope.isActive, let album,
+                   album.matches(searchScope) || !album.tracks(matching: searchScope).isEmpty { return }
                 lastDestination = .collection
                 isSearching = false
             }
             selection = .collection
-            if collectionPath.last?.releaseID != change.releaseID { collectionPath = [] }
+            if collectionPath.last?.album.releaseID != change.releaseID { collectionPath = [] }
         }
     }
 
@@ -130,7 +131,7 @@ struct RootView: View {
                 NavigationStack(path: $collectionPath) {
                     CollectionView(onScan: { selection = .scan }, revealing: addedAlbum) { album in
                         addedAlbum = nil
-                        collectionPath = [album]
+                        collectionPath = [AlbumPage(album)]
                     }
                         .containerBackground(Color.appBackground, for: .navigation)
                         .ignoresTapsBehindBars()
@@ -143,7 +144,7 @@ struct RootView: View {
 
             Tab(value: .search, role: .search) {
                 NavigationStack(path: $searchPath) {
-                    CollectionView(search: searchScope, onScan: { selection = .scan }, onAdded: show)
+                    CollectionView(search: searchScope, onScan: { selection = .scan }, onAdded: show) { searchPath = [$0] }
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
                         // After the menu's inset, so the rows beside the menu keep working.
@@ -155,7 +156,7 @@ struct RootView: View {
                     text: $searchText,
                     tokens: $searchTokens,
                     isPresented: $isSearching,
-                    prompt: "Albums, artists, barcodes"
+                    prompt: "Albums, artists, tracks"
                 ) { token in
                     Label(token.label, systemImage: token.systemImage)
                 }
@@ -209,6 +210,8 @@ struct RootView: View {
             await AlbumImporter.enrichMissingCovers(in: modelContext)
             await AlbumImporter.enrichMissingMediumPhotos(in: modelContext)
         }
+        // The search looks into the tracks, also those of albums never opened.
+        .task { await AlbumImporter.enrichMissingTracks(in: modelContext) }
     }
 }
 

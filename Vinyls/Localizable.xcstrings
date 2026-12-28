@@ -57,12 +57,22 @@
         }
       }
     },
-    "Albums, artists, barcodes" : {
+    "Albums" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Albums, artistes, codes-barres"
+            "value" : "Albums"
+          }
+        }
+      }
+    },
+    "Albums, artists, tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albums, artistes, morceaux"
           }
         }
       }
@@ -870,6 +880,36 @@
         }
       }
     },
+    "Show All %lld Tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les %lld morceaux"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développé"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduit"
+          }
+        }
+      }
+    },
     "Show More Results" : {
       "localizations" : {
         "fr" : {
@@ -1318,6 +1358,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien trouvé en ligne."
+          }
+        }
+      }
+    },
+    "Tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceaux"
           }
         }
       }
