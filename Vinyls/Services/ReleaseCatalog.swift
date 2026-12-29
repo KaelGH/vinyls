@@ -5,21 +5,34 @@ import Foundation
 actor CatalogClient {
     static let shared = CatalogClient()
 
-    /// Host of the catalogue (`CATALOG_HOST` build setting); `nil` leaves the app on MusicBrainz alone.
-    /// A computer of the local network answers in plain HTTP, a real server in HTTPS.
-    nonisolated static let baseURL: URL? = {
-        guard let host = Bundle.main.object(forInfoDictionaryKey: "CatalogHost") as? String, !host.isEmpty else { return nil }
-        let name = host.split(separator: ":").first.map(String.init) ?? host
-        return URL(string: "\(name == "localhost" || name.hasSuffix(".local") ? "http" : "https")://\(host)")
-    }()
+    /// `nil` (empty `CATALOG_HOST` build setting) leaves the app on MusicBrainz alone.
+    nonisolated static let baseURL = (Bundle.main.object(forInfoDictionaryKey: "CatalogHost") as? String).flatMap(url(host:))
 
-    private let session: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 6
-        return URLSession(configuration: configuration)
-    }()
+    /// Version of the API this app was written for.
+    private nonisolated static let version = "api/v0r1"
+
+    /// Always HTTPS, except for a computer of the local network in debug builds.
+    nonisolated static func url(host: String) -> URL? {
+        guard !host.isEmpty, let url = URL(string: "https://\(host)"), let name = url.host() else { return nil }
+        #if DEBUG
+        if name == "localhost" || name.hasSuffix(".local") { return URL(string: "http://\(host)")?.appending(path: version) }
+        #endif
+        return url.appending(path: version)
+    }
+
+    private let session: URLSession
+    private let access: CatalogAccess?
+    private var token: String?
     /// After a failure, searches go straight to MusicBrainz for a while instead of waiting each time.
     private var unavailableUntil: ContinuousClock.Instant?
+
+    init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 6
+        let session = URLSession(configuration: configuration)
+        self.session = session
+        access = Self.baseURL.map { CatalogAccess(baseURL: $0, session: session) }
+    }
 
     /// `nil` when the catalogue can't be reached.
     func releases(barcode: String) async throws -> ReleaseResults? {
@@ -69,16 +82,28 @@ actor CatalogClient {
     private func get(_ url: URL) async throws -> Data? {
         if let unavailableUntil, unavailableUntil > .now { return nil }
         do {
-            let (data, response) = try await session.data(from: url)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            var (data, status) = try await load(url)
+            if status == 401, let access {
+                token = try await access.newToken()
+                (data, status) = try await load(url)
+            }
+            // Access refused, too many requests or a broken server: no use insisting.
+            if [401, 403, 429].contains(status) || status >= 500 { throw CatalogError.unavailable }
             unavailableUntil = nil
-            return data
+            return status == 200 ? data : nil
         } catch {
             // A search cancelled because the text changed says nothing about the server.
             try Task.checkCancellation()
             unavailableUntil = .now + .seconds(30)
             return nil
         }
+    }
+
+    private func load(_ url: URL) async throws -> (Data, Int) {
+        var request = URLRequest(url: url)
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let (data, response) = try await session.data(for: request)
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 }
 

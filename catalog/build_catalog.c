@@ -38,7 +38,7 @@ static void finish(void){
   sqlite3_bind_int(ins,9,vinyl|(cd<<1)); sqlite3_bind_int(ins,10,vinyl?discsV:discsC);
   sqlite3_bind_text(ins,11,descr.s,descr.n,SQLITE_STATIC); sqlite3_bind_text(ins,12,fmtText.s,fmtText.n,SQLITE_STATIC);
   if(sqlite3_step(ins)!=SQLITE_DONE){fprintf(stderr,"%s\n",sqlite3_errmsg(db));exit(1);} sqlite3_reset(ins);
-  for(int i=0;i<nb;i++){ sqlite3_bind_int64(insb,1,bars[i]);sqlite3_bind_int64(insb,2,id);sqlite3_step(insb);sqlite3_reset(insb);} 
+  for(int i=0;i<nb;i++){ sqlite3_bind_int64(insb,1,bars[i]);sqlite3_bind_int64(insb,2,id);if(sqlite3_step(insb)!=SQLITE_DONE){fprintf(stderr,"%s\n",sqlite3_errmsg(db));exit(1);} sqlite3_reset(insb);} 
 }
 static void end(void*u,const char*n){
   if(depth==3){ if(!strcmp(n,"title"))title=cdata; else if(!strcmp(n,"country"))country=cdata; else if(!strcmp(n,"released"))released=cdata; else if(!strcmp(n,"master_id"))master=atoll(cdata.s); }
@@ -62,7 +62,7 @@ int main(int c,char**v){
   static char buf[1<<20]; size_t n; long long bytes=0; int bad=0;
   while((n=fread(buf,1,sizeof buf,stdin))>0){ bytes+=n; if(!XML_Parse(P,buf,(int)n,0)){fprintf(stderr,"XML ligne %lu: %s\n",XML_GetCurrentLineNumber(P),XML_ErrorString(XML_GetErrorCode(P)));bad=1;break;} }
   if(!bad&&!XML_Parse(P,"",0,1)){fprintf(stderr,"fin de fichier: %s\n",XML_ErrorString(XML_GetErrorCode(P)));bad=2;}
-  sqlite3_exec(db,"COMMIT;",0,0,0);
+  if(sqlite3_exec(db,"COMMIT;",0,0,0)){fprintf(stderr,"%s\n",sqlite3_errmsg(db));bad=3;}
   printf("lus %lld | vinyle/CD %lld | autres %lld | avec code-barres %lld | XML %.1f Go | pistes %lld (%.2f Go)\n",total,kept,other,withBar,bytes/1e9,tracks,trackBytes/1e9);
   sqlite3_close(db); return bad;
 }

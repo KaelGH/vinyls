@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!*.py
+!build_*.c
+!finish_catalog.sql
+test_*.py

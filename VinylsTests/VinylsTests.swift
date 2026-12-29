@@ -461,6 +461,14 @@ struct ReleaseCatalogTests {
      "media": [{"format": "12\\" Vinyl"}], "catalog-number": "B003395101"}]}
     """
 
+    @Test func catalogIsReachedInHTTPS() {
+        #expect(CatalogClient.url(host: "") == nil)
+        #expect(CatalogClient.url(host: "catalog.example.com")?.absoluteString == "https://catalog.example.com/api/v0r1")
+        #expect(CatalogClient.url(host: "192.168.1.2:8765")?.scheme == "https")
+        #expect(CatalogClient.url(host: "evil.com/.local")?.scheme == "https")
+        #expect(CatalogClient.url(host: "mac.local:8765")?.absoluteString == "http://mac.local:8765/api/v0r1")
+    }
+
     @Test func readsCatalogRelease() throws {
         let release = try releases(halsey)[0]
         #expect(release.artistName == "Halsey")
