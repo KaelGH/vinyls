@@ -26,4 +26,4 @@ int main(int c,char**v){ if(sqlite3_open(v[1],&db))return 1; oc=1<<20;out=malloc
   XML_Parser P=XML_ParserCreate("UTF-8");XML_SetElementHandler(P,start,end);XML_SetCharacterDataHandler(P,chars);
   static char b[1<<20];size_t l;int bad=0; while((l=fread(b,1,sizeof b,stdin))>0) if(!XML_Parse(P,b,(int)l,0)){fprintf(stderr,"XML: %s\n",XML_ErrorString(XML_GetErrorCode(P)));bad=1;break;}
   if(!bad&&!XML_Parse(P,"",0,1)){fprintf(stderr,"fin: %s\n",XML_ErrorString(XML_GetErrorCode(P)));bad=2;}
-  sqlite3_exec(db,"COMMIT",0,0,0); printf("%lld listes, %.2f Go, %.2f Go compresse\n",n,raw/1e9,packed/1e9); sqlite3_close(db); return bad; }
+  if(sqlite3_exec(db,"COMMIT",0,0,0)){fprintf(stderr,"%s\n",sqlite3_errmsg(db));bad=3;} printf("%lld listes, %.2f Go, %.2f Go compresse\n",n,raw/1e9,packed/1e9); sqlite3_close(db); return bad; }

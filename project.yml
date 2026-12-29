@@ -20,7 +20,15 @@ targets:
     type: application
     platform: iOS
     sources: [Vinyls]
+    entitlements:
+      path: Vinyls/Vinyls.entitlements
+      properties:
+        # The catalogue server only accepts keys certified for production.
+        com.apple.developer.devicecheck.appattest-environment: production
     settings:
+      configs:
+        Debug:
+          INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Vinyls looks up your records in the catalog hosted on your computer."
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.vinyls.Vinyls
         PRODUCT_NAME: Vinyls
@@ -29,10 +37,9 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Vinyls/Info.plist
-        # Server of the record catalogue (see catalog/). Empty: MusicBrainz only.
-        # Test build on this Mac's catalogue: xcodebuild … CATALOG_HOST=<name>.local:8765
+        # Server of the record catalogue (see catalog/), in HTTPS. Empty: MusicBrainz only.
+        # Debug builds also accept a computer of the local network: CATALOG_HOST=<name>.local:8765
         CATALOG_HOST: ""
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Vinyls looks up your records in the catalog hosted on your computer."
         INFOPLIST_KEY_CFBundleDisplayName: Vinyls
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels."
