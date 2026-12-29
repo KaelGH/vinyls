@@ -11,6 +11,7 @@ import threading
 import time
 import unicodedata
 import zlib
+from array import array
 from pathlib import Path
 
 FOLDER = Path(os.environ.get("CATALOG_FOLDER", "/data"))
@@ -99,6 +100,7 @@ def by_barcode(code):
 
 @functools.lru_cache(maxsize=500)
 def ranked(folder, terms, kind, artist_only):
+    """Only the numbers are kept: whole records would take 2 MB a search."""
     # The last word may still be being typed.
     query = " AND ".join([f'"{t}"' for t in terms[:-1]] + [f'"{terms[-1]}"' + ("*" if len(terms[-1]) > 1 else "")])
     match = f"{{artist}} : ({query})" if artist_only else f"({query})"
@@ -133,13 +135,14 @@ def ranked(folder, terms, kind, artist_only):
         return (seen[album] - 1) // 3
 
     turns = [turn(row) for row in rows]
-    return [row[:11] for _, row in sorted(zip(turns, rows), key=lambda pair: pair[0])]
+    return array("q", [row[0] for _, row in sorted(zip(turns, rows), key=lambda pair: pair[0])])
 
 
 def by_text(text, kind, artist_only, offset):
     terms = tuple(words(text))
-    rows = ranked(installed(), terms, kind, artist_only) if terms else []
-    return {"count": len(rows), "releases": [release(row) for row in rows[offset:offset + PAGE]]}
+    ids = ranked(installed(), terms, kind, artist_only) if terms else []
+    query = f"SELECT {COLUMNS} FROM release r WHERE r.id = ?"
+    return {"count": len(ids), "releases": [release(database().execute(query, (id,)).fetchone()) for id in ids[offset:offset + PAGE]]}
 
 
 def disc_number(position):

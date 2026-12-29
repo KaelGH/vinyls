@@ -1,6 +1,6 @@
 -- Run on catalog.db once build_catalog has filled it.
 PRAGMA temp_store = FILE;
-PRAGMA cache_size = -1000000;
+PRAGMA cache_size = -16000;
 CREATE INDEX IF NOT EXISTS bar_code ON bar(code, release);
 CREATE INDEX IF NOT EXISTS bar_release ON bar(release, code);
 CREATE INDEX IF NOT EXISTS release_master ON release(master);

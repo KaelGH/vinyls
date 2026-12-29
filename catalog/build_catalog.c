@@ -54,7 +54,7 @@ static void end(void*u,const char*n){
 static void chars(void*u,const char*s,int n){ add(&cdata,s,n); }
 int main(int c,char**v){
   if(sqlite3_open(v[1],&db))return 1;
-  sqlite3_exec(db,"PRAGMA journal_mode=OFF;PRAGMA synchronous=OFF;PRAGMA cache_size=-400000;"
+  sqlite3_exec(db,"PRAGMA journal_mode=OFF;PRAGMA synchronous=OFF;PRAGMA cache_size=-16000;"
    "CREATE TABLE release(id INTEGER PRIMARY KEY,master INT,artist TEXT,title TEXT,year INT,country TEXT,label TEXT,catno TEXT,format INT,discs INT,descr TEXT,color TEXT);"
    "CREATE TABLE bar(code INT,release INT);BEGIN;",0,0,0);
   if(sqlite3_prepare_v2(db,"INSERT INTO release VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",-1,&ins,0)||sqlite3_prepare_v2(db,"INSERT INTO bar VALUES(?,?)",-1,&insb,0)){fprintf(stderr,"%s\n",sqlite3_errmsg(db));return 1;}

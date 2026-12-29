@@ -22,6 +22,12 @@ Elle ne répond qu'à l'app authentique (App Attest) et parle HTTP derrière la 
 
 `update.py` reconstruit les bases à partir du dernier export mensuel de Discogs, puis les met en service sans coupure. S'il échoue, les bases en place restent.
 
+Le cluster le lance chaque nuit. Pour la première fois, sans attendre :
+
+```bash
+kubectl -n vinyls create job --from=cronjob/vinyls-catalog-update first-update
+```
+
 En local, sans contrôle d'accès, depuis `catalog/` :
 
 ```bash
