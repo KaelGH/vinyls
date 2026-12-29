@@ -92,9 +92,9 @@ extension Album {
     }
 }
 
-/// A track of the collection found by a search, with the album it is on.
+/// A track of the collection, found by a search or liked, with the album it is on.
 struct FoundTrack: Identifiable {
-    /// Album and position among its found tracks: a title can be there twice.
+    /// Album and position among its found tracks (among all of them for a liked one): a title can be there twice.
     nonisolated struct ID: Hashable, Sendable {
         let releaseID: String
         let index: Int
@@ -108,6 +108,22 @@ struct FoundTrack: Identifiable {
     var number: String {
         let isMultiDisc = (album.tracks ?? []).contains { $0.disc != 1 }
         return isMultiDisc && track.number.allSatisfy(\.isNumber) ? "\(track.disc)-\(track.number)" : track.number
+    }
+
+    /// Album then number: "Homework · A4", or "Moon Safari · #2" when it is only a number, as on a CD.
+    /// The number never goes alone to the next line.
+    var albumAndNumber: String {
+        let mark = number.contains(where: \.isLetter) ? "" : "#"
+        return "\(album.title)\u{A0}·\u{A0}\(mark)\(number)"
+    }
+
+    /// The liked tracks, in the order of the albums and of their tracks.
+    static func liked(in albums: [Album]) -> [FoundTrack] {
+        albums.flatMap { album in
+            (album.tracks ?? []).enumerated().filter { $0.element.isLiked == true }.map { index, track in
+                FoundTrack(id: ID(releaseID: album.releaseID, index: index), album: album, track: track)
+            }
+        }
     }
 
     /// Titles starting with the text first, then those with a word starting with it, then the others.

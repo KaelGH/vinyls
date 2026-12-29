@@ -1,8 +1,13 @@
 import SwiftData
 import SwiftUI
 
+/// What the "Collection" screen lists.
+enum CollectionContent: String {
+    case albums, favoriteTracks
+}
+
 enum CollectionSort: String, CaseIterable, Identifiable {
-    case artist, title, year, recentlyAdded
+    case title, artist, year, rating, recentlyAdded
 
     var id: Self { self }
 
@@ -11,6 +16,7 @@ enum CollectionSort: String, CaseIterable, Identifiable {
         case .artist: "Artist"
         case .title: "Title"
         case .year: "Year"
+        case .rating: "Rating"
         case .recentlyAdded: "Recently Added"
         }
     }
@@ -20,12 +26,13 @@ enum CollectionSort: String, CaseIterable, Identifiable {
         case .artist: "music.mic"
         case .title: "textformat"
         case .year: "calendar"
+        case .rating: "star"
         case .recentlyAdded: "clock"
         }
     }
 }
 
-/// The "Collection" screen: a plain list of albums with an A–Z section index.
+/// The "Collection" screen: a plain list of albums, or of the liked tracks, with an A–Z section index.
 /// Also used by the search tab with an active `search`: matching albums of the collection,
 /// then matching records on MusicBrainz to add.
 struct CollectionView: View {
@@ -40,7 +47,9 @@ struct CollectionView: View {
     var onOpen: (AlbumPage) -> Void = { _ in }
 
     @Query private var albums: [Album]
+    @AppStorage("collection.content") private var content: CollectionContent = .albums
     @AppStorage("collection.sort") private var sort: CollectionSort = .artist
+    @AppStorage("favorites.sort") private var favoriteSort: FavoriteSort = .recentlyAdded
     @State private var choosingIcon = false
     @AppStorage("search.showsAlbums") private var showsAlbums = true
     @AppStorage("collection.format") private var formatFilter: String = "all"
@@ -52,11 +61,13 @@ struct CollectionView: View {
     @State private var zoomPhase = ZoomPhase.closed
 
     private var isSearching: Bool { search.isActive }
+    private var showsFavorites: Bool { content == .favoriteTracks && !isSearching }
 
     var body: some View {
         ScrollViewReader { proxy in
-            list.task(id: revealing?.releaseID) {
+            list(proxy).task(id: revealing?.releaseID) {
                 guard let album = revealing else { return }
+                content = .albums
                 do {
                     // The row must be there and at rest: the page zooms out of it.
                     try await Task.sleep(for: .milliseconds(150))
@@ -67,13 +78,24 @@ struct CollectionView: View {
                 onRevealed(album)
             }
             .onChange(of: CollectionHistory.shared.lastChange) { _, change in
-                if let change, change.kind == .shown { reveal(change.releaseID, with: proxy) }
+                if let change, change.kind == .shown { reveal(change.releaseID, trackIndex: change.trackIndex, with: proxy) }
             }
         }
     }
 
     /// Shows the album an undo or redo just brought back or changed.
-    private func reveal(_ releaseID: String, with proxy: ScrollViewProxy) {
+    private func reveal(_ releaseID: String, trackIndex: Int? = nil, with proxy: ScrollViewProxy) {
+        if showsFavorites {
+            if let trackIndex {
+                if let album = albums.first(where: { $0.releaseID == releaseID }),
+                   formatFilter != "all", formatFilter != album.format.rawValue { formatFilter = "all" }
+                revealTrack(FoundTrack.ID(releaseID: releaseID, index: trackIndex), with: proxy)
+                return
+            }
+            // Not under an open page, which closes into its track.
+            guard zoomPhase == .closed else { return }
+            content = .albums
+        }
         Task {
             // The list has the row by then.
             try? await Task.sleep(for: .milliseconds(150))
@@ -83,9 +105,17 @@ struct CollectionView: View {
         }
     }
 
+    private func revealTrack(_ id: FoundTrack.ID, with proxy: ScrollViewProxy) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation { proxy.scrollTo(id, anchor: .center) }
+        }
+    }
+
     @ViewBuilder
-    private var list: some View {
-        let sections = isSearching ? Self.merged(makeSections()) : makeSections()
+    private func list(_ proxy: ScrollViewProxy) -> some View {
+        let sections = showsFavorites ? [] : isSearching ? Self.merged(makeSections()) : makeSections()
+        let favorites = showsFavorites ? makeFavoriteSections() : []
         let tracks = isSearching ? foundTracks : []
 
         List {
@@ -114,6 +144,14 @@ struct CollectionView: View {
                 }
                 .sectionIndexLabel(section.indexLabel)
             }
+            ForEach(favorites) { section in
+                Section {
+                    ForEach(section.tracks) { found in favoriteRow(found) }
+                }
+                // Rows already have one below.
+                .listSectionSeparator(.hidden, edges: .top)
+                .sectionIndexLabel(section.indexLabel)
+            }
             if !tracks.isEmpty {
                 FoundTracksSection(tracks: tracks, query: search.query, zoomNamespace: zoom) { found in
                     onOpen(AlbumPage(found.album, from: found.id))
@@ -124,28 +162,35 @@ struct CollectionView: View {
             }
         }
         .listStyle(.plain)
+        // Another list, from its top.
+        .id(showsFavorites)
         .contentMargins(.bottom, BarTouchGuard.bottomMargin, for: .scrollContent)
         // Not in search results: the online records below the albums don't tick.
-        .scrollTicks(enabled: !isSearching)
+        .scrollTicks(enabled: !isSearching, showsTracks: showsFavorites)
         .discsRollViewport()
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         // While searching, the keyboard goes away as soon as the results scroll, as in Photos.
         .scrollDismissesKeyboard(.immediately)
-        .listSectionIndexVisibility(sort.usesIndex ? .visible : .hidden)
+        .listSectionIndexVisibility((showsFavorites ? favoriteSort.usesIndex : sort.usesIndex) ? .visible : .hidden)
         .animation(.default, value: sort)
-        .overlay { emptyState(isEmpty: sections.isEmpty && tracks.isEmpty) }
+        .animation(.default, value: favoriteSort)
+        .overlay { emptyState(isEmpty: sections.isEmpty && favorites.isEmpty && tracks.isEmpty) }
         .task(id: search.onlineKey) { await onlineSearch.load(search) }
         // Photos-style title: large, left-aligned on the same row as the toolbar actions,
         // and fixed (it doesn't move or resize while the list scrolls).
-        .navigationTitle("Collection")
+        .navigationTitle(showsFavorites ? "Favorite Tracks" : "Collection")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
         .navigationDestination(for: AlbumPage.self) { page in
             AlbumDetailView(album: page.album)
                 .navigationTransition(.zoom(sourceID: page.zoomSource, in: zoom))
                 .onAppear { openSource = page.zoomSource }
+                // Rating it moves its row: the list follows, for the page to zoom back into it.
+                .onChange(of: page.album.rating) {
+                    if sort == .rating, !isSearching, !showsFavorites { reveal(page.album.releaseID, with: proxy) }
+                }
         }
         // Watched from the list, which is on screen before the album page is: the page only joins
         // the window after the first frames of the zoom.
@@ -158,7 +203,7 @@ struct CollectionView: View {
         .sheet(isPresented: $choosingIcon) { AppIconPicker() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Text("Collection")
+                Text(showsFavorites ? "Favorite Tracks" : "Collection")
                     .font(.largeTitle.bold())
                     .lineLimit(1)
                     .fixedSize()
@@ -193,15 +238,46 @@ struct CollectionView: View {
             }
             let grouped = Dictionary(grouping: sorted) { Album.indexLetter(for: key($0)) }
             return grouped.keys
-                .sorted { $0 == "#" ? false : $1 == "#" ? true : $0 < $1 }
+                .sorted(by: Self.isIndexLetter(_:before:))
                 .map { AlbumSection(id: $0, indexLabel: $0, albums: grouped[$0] ?? []) }
         case .year:
             let sorted = filtered.sorted { ($0.year ?? .max) < ($1.year ?? .max) }
+            return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
+        case .rating:
+            // Best first, then the albums without a rating.
+            let sorted = filtered.sorted {
+                guard $0.rating == $1.rating else { return ($0.rating ?? 0) > ($1.rating ?? 0) }
+                let order = $0.artistSortName.localizedStandardCompare($1.artistSortName)
+                return order == .orderedSame ? ($0.year ?? 0) < ($1.year ?? 0) : order == .orderedAscending
+            }
             return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
         case .recentlyAdded:
             let sorted = filtered.sorted { $0.addedAt > $1.addedAt }
             return sorted.isEmpty ? [] : [AlbumSection(id: "all", indexLabel: nil, albums: sorted)]
         }
+    }
+
+    private struct TrackSection: Identifiable {
+        let id: String
+        let indexLabel: String?
+        let tracks: [FoundTrack]
+    }
+
+    private func makeFavoriteSections() -> [TrackSection] {
+        let format = MediaFormat(rawValue: formatFilter)
+        let tracks = favoriteSort.sorted(FoundTrack.liked(in: albums.filter { format == nil || $0.format == format }))
+        guard favoriteSort.usesIndex else {
+            return tracks.isEmpty ? [] : [TrackSection(id: "all", indexLabel: nil, tracks: tracks)]
+        }
+        let grouped = Dictionary(grouping: tracks) { favoriteSort.indexLetter(for: $0) ?? "#" }
+        return grouped.keys
+            .sorted(by: Self.isIndexLetter(_:before:))
+            .map { TrackSection(id: $0, indexLabel: $0, tracks: grouped[$0] ?? []) }
+    }
+
+    /// "#" goes last.
+    private static func isIndexLetter(_ first: String, before second: String) -> Bool {
+        first == "#" ? false : second == "#" ? true : first < second
     }
 
     private var foundTracks: [FoundTrack] {
@@ -223,15 +299,40 @@ struct CollectionView: View {
 
     private var filterMenu: some View {
         Menu {
-            Picker("Sort By", selection: $sort) {
-                ForEach(CollectionSort.allCases) { sort in
-                    Label(sort.label, systemImage: sort.systemImage).tag(sort)
+            // As in Photos: what is listed in large buttons, then how.
+            ControlGroup {
+                contentButton("Albums", systemImage: "square.stack", .albums)
+                contentButton("Favorite Tracks", systemImage: "heart", .favoriteTracks)
+            }
+            // Not a `Picker`: in a menu it hides the section's title.
+            Section("Sort:") {
+                if content == .favoriteTracks {
+                    ForEach(FavoriteSort.allCases) { value in
+                        Toggle(isOn: Binding { favoriteSort == value } set: { _ in favoriteSort = value }) {
+                            Label(value.label, systemImage: value.systemImage)
+                        }
+                    }
+                } else {
+                    ForEach(CollectionSort.allCases) { value in
+                        Toggle(isOn: Binding { sort == value } set: { _ in sort = value }) {
+                            Label(value.label, systemImage: value.systemImage)
+                        }
+                    }
                 }
             }
-            Picker("Format", selection: $formatFilter) {
-                Text("All Formats").tag("all")
-                ForEach(MediaFormat.allCases) { format in
-                    Text(format.label).tag(format.rawValue)
+            Section {
+                Menu {
+                    formatButton("All Formats", systemImage: "square.stack", "all")
+                    ForEach(MediaFormat.allCases) { format in
+                        formatButton(format.label, systemImage: format == .cd ? "opticaldisc" : "record.circle", format.rawValue)
+                    }
+                } label: {
+                    // Checked when only some of the albums are listed.
+                    if formatFilter != "all", let icon = UIImage.checkedMenuIcon("opticaldisc") {
+                        Label { Text("Format") } icon: { Image(uiImage: icon) }
+                    } else {
+                        Label("Format", systemImage: "opticaldisc")
+                    }
                 }
             }
             Section {
@@ -240,6 +341,27 @@ struct CollectionView: View {
         } label: {
             Label("Sort and Filter", systemImage: "line.3.horizontal.decrease")
         }
+    }
+
+    private func contentButton(_ title: LocalizedStringKey, systemImage: String, _ value: CollectionContent) -> some View {
+        Toggle(title, systemImage: systemImage, isOn: Binding { content == value } set: { _ in content = value })
+    }
+
+    private func formatButton(_ title: LocalizedStringResource, systemImage: String, _ value: String) -> some View {
+        Toggle(isOn: Binding { formatFilter == value } set: { _ in formatFilter = value }) {
+            Label(title, systemImage: systemImage)
+        }
+    }
+
+    private func favoriteRow(_ found: FoundTrack) -> some View {
+        let remove = { withAnimation { CollectionHistory.shared.toggleLike(at: found.id.index, of: found.album) } }
+        return NavigationLink(value: AlbumPage(found.album, from: found.id)) {
+            FavoriteTrackRow(found: found, zoomNamespace: zoom, onRemove: remove)
+        }
+        .navigationLinkIndicatorVisibility(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 28))
+        .swipeActions { Button("Remove", systemImage: "heart.slash", action: remove).tint(.red) }
     }
 
     private func editButton(_ album: Album) -> some View {
@@ -272,11 +394,19 @@ struct CollectionView: View {
             // Collection-only search (or text too short for MusicBrainz) with no match.
             ContentUnavailableView.search(text: search.query)
         } else if isEmpty, !isSearching {
-            if formatFilter != "all" {
+            if showsFavorites, formatFilter == "all" || FoundTrack.liked(in: albums).isEmpty {
                 ContentUnavailableView {
-                    Label("No Matching Records", systemImage: "line.3.horizontal.decrease.circle")
+                    Label("No Favorite Tracks", systemImage: "heart")
                 } description: {
-                    Text("Change the format filter to see the rest of your collection.")
+                    Text("Tap the heart of a track in an album to find it here.")
+                }
+            } else if formatFilter != "all" {
+                ContentUnavailableView {
+                    Label(showsFavorites ? "No Favorite Tracks" : "No Matching Records", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text(showsFavorites
+                        ? "Change the format filter to see your other favorite tracks."
+                        : "Change the format filter to see the rest of your collection.")
                 }
             } else {
                 ContentUnavailableView {

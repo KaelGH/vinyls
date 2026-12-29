@@ -667,6 +667,47 @@ struct ReleaseCatalogTests {
         #expect(self.album() == nil)
     }
 
+    @Test func undoesRatingsAndLikesOneByOne() throws {
+        let album = try addAlbum()
+        album.tracks = [Track(disc: 1, number: "A1", title: "One"), Track(disc: 1, number: "A2", title: "One")]
+        act { history.rate(album, 4) }
+        act { history.rate(album, 5) }
+        act { history.toggleLike(at: 1, of: album) }
+        #expect(album.tracks?.map(\.isLiked) == [nil, true])
+        // Deleting then restoring the album keeps them.
+        act { history.delete(album) }
+        undoManager.undo()
+        let restored = try #require(self.album())
+        #expect(restored.rating == 5)
+        #expect(restored.tracks?.map(\.isLiked) == [nil, true])
+        undoManager.undo()
+        #expect(restored.tracks?.map(\.isLiked) == [nil, nil])
+        undoManager.undo()
+        #expect(restored.rating == 4)
+        undoManager.undo()
+        #expect(restored.rating == nil)
+        undoManager.redo()
+        #expect(restored.rating == 4)
+    }
+
+    @Test func undoGivesTheLikeItsDateBack() throws {
+        let album = try addAlbum()
+        album.tracks = [Track(disc: 1, number: "A1", title: "One")]
+        act { history.toggleLike(at: 0, of: album) }
+        let date = try #require(album.tracks?[0].likedAt)
+        act { history.toggleLike(at: 0, of: album) }
+        #expect(album.tracks?[0].likedAt == nil)
+        undoManager.undo()
+        #expect(album.tracks?[0].isLiked == true)
+        #expect(album.tracks?[0].likedAt == date)
+    }
+
+    /// Tracks saved before the likes have no such key.
+    @Test func decodesTracksSavedBeforeTheLikes() throws {
+        let saved = Data(#"{"disc":1,"number":"A1","title":"One","length":1000}"#.utf8)
+        #expect(try JSONDecoder().decode(Track.self, from: saved).isLiked == nil)
+    }
+
     @Test func anEditWithoutChangeIsNoAction() throws {
         let album = try addAlbum()
         undoManager.removeAllActions()
@@ -751,6 +792,43 @@ struct ScrollTicksTests {
         #expect(Set(sources).count == 3)
         #expect(sources[1] == AnyHashable(found[1].id))
         #expect(sources[2] == AnyHashable(found[0].album.persistentModelID))
+    }
+
+    @Test func favoritesKeepTheirPositionInTheAlbum() {
+        let first = album("a", tracks: ["One", "Two", "Three"]), second = album("b", tracks: ["Four"])
+        #expect(FoundTrack.liked(in: [first, second]).isEmpty)
+        first.tracks?[2].isLiked = true
+        first.tracks?[0].isLiked = true
+        second.tracks?[0].isLiked = true
+        let liked = FoundTrack.liked(in: [second, first])
+        #expect(liked.map(\.track.title) == ["Four", "One", "Three"])
+        #expect(liked.map(\.id.index) == [0, 0, 2])
+    }
+
+    @Test func numbersWithoutSideHaveAHash() {
+        let album = album(tracks: ["One", "Two"])
+        album.title = "Album"
+        album.tracks?[1].number = "2"
+        #expect(FoundTrack.all(in: [album], matching: SearchScope(text: "one")).map(\.albumAndNumber) == ["Album\u{A0}·\u{A0}A1"])
+        #expect(FoundTrack.all(in: [album], matching: SearchScope(text: "two")).map(\.albumAndNumber) == ["Album\u{A0}·\u{A0}#2"])
+    }
+
+    @Test func favoritesHaveTheirOwnOrders() {
+        let first = album("a", tracks: ["Two", "One"]), second = album("b", tracks: ["Three"])
+        (first.title, first.artistSortName, first.year) = ("Zebra", "Air", 2001)
+        (second.title, second.artistSortName, second.year) = ("Apple", "Muse", 1999)
+        first.tracks?[0].isLiked = true // liked before the date was kept
+        first.tracks?[1].isLiked = true
+        first.tracks?[1].likedAt = Date(timeIntervalSince1970: 1)
+        second.tracks?[0].isLiked = true
+        second.tracks?[0].likedAt = Date(timeIntervalSince1970: 2)
+        let liked = FoundTrack.liked(in: [first, second])
+        func titles(_ sort: FavoriteSort) -> [String] { sort.sorted(liked).map(\.track.title) }
+        #expect(titles(.title) == ["One", "Three", "Two"])
+        #expect(titles(.artist) == ["Two", "One", "Three"])
+        #expect(titles(.year) == ["Three", "Two", "One"])
+        #expect(titles(.album) == ["Three", "Two", "One"])
+        #expect(titles(.recentlyAdded) == ["Three", "One", "Two"])
     }
 
     @Test func numberTellsTheDiscWhenNeeded() {

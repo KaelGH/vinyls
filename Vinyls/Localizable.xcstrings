@@ -37,6 +37,36 @@
         }
       }
     },
+    "Add a Record" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un disque"
+          }
+        }
+      }
+    },
+    "Add from Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter depuis Discogs"
+          }
+        }
+      }
+    },
+    "Add to Favorites" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter aux favoris"
+          }
+        }
+      }
+    },
     "Adds this release to your collection" : {
       "localizations" : {
         "fr" : {
@@ -53,6 +83,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recadrée automatiquement sur les bords"
+          }
+        }
+      }
+    },
+    "Album" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
           }
         }
       }
@@ -237,6 +277,16 @@
         }
       }
     },
+    "Change the format filter to see your other favorite tracks." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiez le filtre de format pour voir vos autres morceaux favoris."
+          }
+        }
+      }
+    },
     "Choose a Cover Image" : {
       "localizations" : {
         "fr" : {
@@ -273,6 +323,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduit"
           }
         }
       }
@@ -336,6 +396,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recadrée selon le cadre"
+          }
+        }
+      }
+    },
+    "Data provided by Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données fournies par Discogs"
           }
         }
       }
@@ -436,6 +506,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Édition (ex. : vinyle rouge)"
+          }
+        }
+      }
+    },
+    "Edition: %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Édition : %@"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développé"
+          }
+        }
+      }
+    },
+    "Favorite" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favori"
+          }
+        }
+      }
+    },
+    "Favorite Tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceaux favoris"
           }
         }
       }
@@ -590,6 +700,16 @@
         }
       }
     },
+    "No Favorite Tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun morceau favori"
+          }
+        }
+      }
+    },
     "No Matching Records" : {
       "localizations" : {
         "fr" : {
@@ -630,6 +750,16 @@
         }
       }
     },
+    "No track list for this release." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de liste de morceaux pour cette édition."
+          }
+        }
+      }
+    },
     "No vinyl or CD with these words: editions in other formats" : {
       "localizations" : {
         "fr" : {
@@ -646,6 +776,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Absent de la liste ? L’ajouter manuellement"
+          }
+        }
+      }
+    },
+    "Not Rated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans note"
+          }
+        }
+      }
+    },
+    "Nothing found online." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien trouvé en ligne."
           }
         }
       }
@@ -730,6 +880,16 @@
         }
       }
     },
+    "Rating" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "Real" : {
       "localizations" : {
         "fr" : {
@@ -756,6 +916,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rouge"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer"
+          }
+        }
+      }
+    },
+    "Remove from Favorites" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer des favoris"
           }
         }
       }
@@ -870,12 +1050,32 @@
         }
       }
     },
+    "Searching…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche…"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Several pressings share this barcode. The catalog number on the spine or the label tells them apart." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs pressages partagent ce code-barres. La référence sur la tranche ou l’étiquette permet de les distinguer."
           }
         }
       }
@@ -890,26 +1090,6 @@
         }
       }
     },
-    "Expanded" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Développé"
-          }
-        }
-      }
-    },
-    "Collapsed" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réduit"
-          }
-        }
-      }
-    },
     "Show More Results" : {
       "localizations" : {
         "fr" : {
@@ -920,22 +1100,22 @@
         }
       }
     },
-    "Sort By" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trier par"
-          }
-        }
-      }
-    },
     "Sort and Filter" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trier et filtrer"
+          }
+        }
+      }
+    },
+    "Sort:" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trier :"
           }
         }
       }
@@ -990,6 +1170,16 @@
         }
       }
     },
+    "Tap the heart of a track in an album to find it here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le cœur d’un morceau dans un album pour le retrouver ici."
+          }
+        }
+      }
+    },
     "The color of the discs is taken from the edition. You can change it later." : {
       "localizations" : {
         "fr" : {
@@ -1020,12 +1210,42 @@
         }
       }
     },
+    "The record catalog can't be reached, please try again later." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue de disques est injoignable, réessayez plus tard."
+          }
+        }
+      }
+    },
+    "This record isn't listed online yet. You can add it yourself, with a photo of its cover." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce disque n’est pas encore répertorié en ligne. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
+          }
+        }
+      }
+    },
     "Title" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titre"
+          }
+        }
+      }
+    },
+    "Tracks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morceaux"
           }
         }
       }
@@ -1046,60 +1266,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
-          }
-        }
-      }
-    },
-    "undo.add" : {
-      "comment" : "Follows “Undo” or “Redo” in the system alert.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Album"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "l’ajout de l’album"
-          }
-        }
-      }
-    },
-    "undo.delete" : {
-      "comment" : "Follows “Undo” or “Redo” in the system alert.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete Album"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "la suppression de l’album"
-          }
-        }
-      }
-    },
-    "undo.edit" : {
-      "comment" : "Follows “Undo” or “Redo” in the system alert.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Album Changes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "les modifications de l’album"
           }
         }
       }
@@ -1140,6 +1306,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reprendre la photo d’origine"
+          }
+        }
+      }
+    },
+    "View on Discogs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir sur Discogs"
           }
         }
       }
@@ -1256,6 +1432,28 @@
         }
       }
     },
+    "^[%lld star](inflect: true) out of 5" : {
+      "localizations" : {
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld étoile sur 5"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld étoiles sur 5"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "^[%lld track](inflect: true)" : {
       "localizations" : {
         "fr" : {
@@ -1322,6 +1520,96 @@
         }
       }
     },
+    "undo.add" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Album"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’ajout de l’album"
+          }
+        }
+      }
+    },
+    "undo.delete" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Album"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la suppression de l’album"
+          }
+        }
+      }
+    },
+    "undo.edit" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album Changes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les modifications de l’album"
+          }
+        }
+      }
+    },
+    "undo.like" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorite Track"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le changement de favori"
+          }
+        }
+      }
+    },
+    "undo.rating" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rating"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la note de l’album"
+          }
+        }
+      }
+    },
     "“%@”" : {
       "localizations" : {
         "fr" : {
@@ -1338,126 +1626,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« %@ » est déjà dans votre collection."
-          }
-        }
-      }
-    },
-    "Searching…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recherche…"
-          }
-        }
-      }
-    },
-    "Nothing found online." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien trouvé en ligne."
-          }
-        }
-      }
-    },
-    "Tracks" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Morceaux"
-          }
-        }
-      }
-    },
-    "Add from Discogs" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter depuis Discogs"
-          }
-        }
-      }
-    },
-    "Add a Record" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un disque"
-          }
-        }
-      }
-    },
-    "This record isn't listed online yet. You can add it yourself, with a photo of its cover." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce disque n’est pas encore répertorié en ligne. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
-          }
-        }
-      }
-    },
-    "Edition: %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Édition : %@"
-          }
-        }
-      }
-    },
-    "No track list for this release." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas de liste de morceaux pour cette édition."
-          }
-        }
-      }
-    },
-    "View on Discogs" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voir sur Discogs"
-          }
-        }
-      }
-    },
-    "Data provided by Discogs" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Données fournies par Discogs"
-          }
-        }
-      }
-    },
-    "Several pressings share this barcode. The catalog number on the spine or the label tells them apart." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plusieurs pressages partagent ce code-barres. La référence sur la tranche ou l’étiquette permet de les distinguer."
-          }
-        }
-      }
-    },
-    "The record catalog can't be reached, please try again later." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le catalogue de disques est injoignable, réessayez plus tard."
           }
         }
       }

@@ -3,14 +3,16 @@ import SwiftUI
 extension View {
     /// Light haptic ticks while this list of albums scrolls, like a picker's: one per album's height
     /// scrolled, so the faster the scroll, the closer the ticks.
-    func scrollTicks(enabled: Bool) -> some View {
-        modifier(ScrollTicks(enabled: enabled))
+    /// `showsTracks`: one per track, whose rows are smaller.
+    func scrollTicks(enabled: Bool, showsTracks: Bool = false) -> some View {
+        modifier(ScrollTicks(enabled: enabled, showsTracks: showsTracks))
     }
 }
 
 /// Apart from the list, so that a tick doesn't redraw it.
 struct ScrollTicks: ViewModifier {
     let enabled: Bool
+    var showsTracks = false
 
     /// The user is scrolling, or the list is still gliding: not when the app scrolls by itself, nor
     /// with the section index, which has its own ticks.
@@ -18,6 +20,8 @@ struct ScrollTicks: ViewModifier {
     @State private var count = 0
     /// Same as the cover in `AlbumRow`.
     @ScaledMetric(relativeTo: .body) private var coverSide: CGFloat = 100
+    /// Same as `TrackCover`.
+    @ScaledMetric(relativeTo: .body) private var trackCoverSide: CGFloat = 48
 
     func body(content: Content) -> some View {
         content
@@ -25,7 +29,7 @@ struct ScrollTicks: ViewModifier {
                 isScrolling = phase == .interacting || phase == .decelerating
             }
             // Cover and spacing of a row.
-            .onScrollGeometryChange(for: Int.self) { [step = min(coverSide, 140) + 32] geometry in
+            .onScrollGeometryChange(for: Int.self) { [step = showsTracks ? min(trackCoverSide, 80) + 20 : min(coverSide, 140) + 32] geometry in
                 let insets = geometry.contentInsets
                 return Self.steps(
                     scrolled: geometry.contentOffset.y + insets.top,

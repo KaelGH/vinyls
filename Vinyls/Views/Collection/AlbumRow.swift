@@ -52,6 +52,9 @@ struct AlbumRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                if let rating = album.rating {
+                    RatingStars(rating: rating)
+                }
                 if showsBarcode, let barcode = album.barcode, !barcode.isEmpty {
                     BarcodeText(barcode: barcode)
                 }
