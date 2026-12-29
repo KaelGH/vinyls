@@ -9,7 +9,7 @@ nonisolated enum SearchToken: String, CaseIterable, Identifiable, Hashable, Send
 
     var label: LocalizedStringResource {
         switch self {
-        case .collection: "My Collection"
+        case .collection: "Albums"
         case .vinyl: "Vinyl"
         case .cd: "CD"
         case .artist: "Artist"

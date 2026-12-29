@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// What the "Collection" screen lists.
+/// What the "Albums" screen lists.
 enum CollectionContent: String {
     case albums, favoriteTracks
 }
@@ -32,11 +32,13 @@ enum CollectionSort: String, CaseIterable, Identifiable {
     }
 }
 
-/// The "Collection" screen: a plain list of albums, or of the liked tracks, with an A–Z section index.
+/// The "Albums" screen: a plain list of albums, or of the liked tracks, with an A–Z section index.
 /// Also used by the search tab with an active `search`: matching albums of the collection,
 /// then matching records on MusicBrainz to add.
 struct CollectionView: View {
     var search = SearchScope(text: "")
+    /// The search tab lists the whole collection too, before anything is typed.
+    var isSearchTab = false
     var onScan: (() -> Void)?
     /// Album just added: the list scrolls to it, then `onRevealed` opens it from its row.
     var revealing: Album?
@@ -54,6 +56,7 @@ struct CollectionView: View {
     @AppStorage("search.showsAlbums") private var showsAlbums = true
     @AppStorage("collection.format") private var formatFilter: String = "all"
     @State private var editing: Album?
+    @State private var addingToCollection: Album?
     @State private var onlineSearch = OnlineReleaseSearch()
     @Namespace private var zoom
     /// Row of the last page opened, hidden in the list while the page covers it.
@@ -61,7 +64,9 @@ struct CollectionView: View {
     @State private var zoomPhase = ZoomPhase.closed
 
     private var isSearching: Bool { search.isActive }
-    private var showsFavorites: Bool { content == .favoriteTracks && !isSearching }
+    private var showsFavorites: Bool { content == .favoriteTracks && !isSearchTab }
+    /// In one section that folds, from the start in the search tab.
+    private var foldsAlbums: Bool { isSearchTab || isSearching }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -114,15 +119,15 @@ struct CollectionView: View {
 
     @ViewBuilder
     private func list(_ proxy: ScrollViewProxy) -> some View {
-        let sections = showsFavorites ? [] : isSearching ? Self.merged(makeSections()) : makeSections()
+        let sections = showsFavorites ? [] : foldsAlbums ? Self.merged(makeSections()) : makeSections()
         let favorites = showsFavorites ? makeFavoriteSections() : []
         let tracks = isSearching ? foundTracks : []
 
         List {
             ForEach(sections) { section in
                 Section {
-                    ForEach(isSearching && !showsAlbums ? [] : section.albums) { album in
-                        NavigationLink(value: AlbumPage(album)) {
+                    ForEach(foldsAlbums && !showsAlbums ? [] : section.albums) { album in
+                        NavigationLink(value: LibraryPage.album(AlbumPage(album))) {
                             AlbumRow(album: album, zoomNamespace: zoom, showsBarcode: isBarcodeTyped)
                         }
                         .navigationLinkIndicatorVisibility(.hidden)
@@ -137,8 +142,8 @@ struct CollectionView: View {
                             .contextMenu { contextMenu(album) }
                     }
                 } header: {
-                    // While searching, the matches form one titled section, above the tracks and the online records.
-                    if isSearching {
+                    // In the search, the albums form one titled section, above the tracks and the online records.
+                    if foldsAlbums {
                         ResultsSectionHeader(title: "Albums", count: section.albums.count, isExpanded: $showsAlbums)
                     }
                 }
@@ -162,35 +167,43 @@ struct CollectionView: View {
             }
         }
         .listStyle(.plain)
+        .listSectionSpacing(foldsAlbums ? .custom(ResultsSectionHeader.sectionSpacing) : .default)
         // Another list, from its top.
         .id(showsFavorites)
         .contentMargins(.bottom, BarTouchGuard.bottomMargin, for: .scrollContent)
         // Not in search results: the online records below the albums don't tick.
         .scrollTicks(enabled: !isSearching, showsTracks: showsFavorites)
-        .discsRollViewport()
+        // The discs stay out while searching: the results are there to be read.
+        .discsRollViewport(enabled: !isSearchTab)
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)
         .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         // While searching, the keyboard goes away as soon as the results scroll, as in Photos.
         .scrollDismissesKeyboard(.immediately)
         .listSectionIndexVisibility((showsFavorites ? favoriteSort.usesIndex : sort.usesIndex) ? .visible : .hidden)
+        .steadySectionIndex()
         .animation(.default, value: sort)
         .animation(.default, value: favoriteSort)
         .overlay { emptyState(isEmpty: sections.isEmpty && favorites.isEmpty && tracks.isEmpty) }
         .task(id: search.onlineKey) { await onlineSearch.load(search) }
         // Photos-style title: large, left-aligned on the same row as the toolbar actions,
         // and fixed (it doesn't move or resize while the list scrolls).
-        .navigationTitle(showsFavorites ? "Favorite Tracks" : "Collection")
+        // Also names this page in the back button's menu.
+        .navigationTitle(isSearchTab ? "search.title" : showsFavorites ? "Favorite Tracks" : "Albums")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .navigationDestination(for: AlbumPage.self) { page in
-            AlbumDetailView(album: page.album)
-                .navigationTransition(.zoom(sourceID: page.zoomSource, in: zoom))
-                .onAppear { openSource = page.zoomSource }
-                // Rating it moves its row: the list follows, for the page to zoom back into it.
-                .onChange(of: page.album.rating) {
-                    if sort == .rating, !isSearching, !showsFavorites { reveal(page.album.releaseID, with: proxy) }
-                }
+        .navigationDestination(for: LibraryPage.self) { page in
+            switch page {
+            case .collection(let id): CollectionPage(collectionID: id, zoom: zoom, openSource: openSource)
+            case .album(let page):
+                AlbumDetailView(album: page.album, startsAsInList: !isSearchTab || page.collectionID != nil)
+                    .navigationTransition(.zoom(sourceID: page.zoomSource, in: zoom))
+                    .onAppear { openSource = page.zoomSource }
+                    // Rating it moves its row: the list follows, for the page to zoom back into it.
+                    .onChange(of: page.album.rating) {
+                        if sort == .rating, !isSearching, !showsFavorites { reveal(page.album.releaseID, with: proxy) }
+                    }
+            }
         }
         // Watched from the list, which is on screen before the album page is: the page only joins
         // the window after the first frames of the zoom.
@@ -200,16 +213,20 @@ struct CollectionView: View {
         .sheet(item: $editing) { album in
             DiscEditor(album: album)
         }
+        .sheet(item: $addingToCollection) { AddToCollectionSheet(album: $0) }
         .sheet(isPresented: $choosingIcon) { AppIconPicker() }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Text(showsFavorites ? "Favorite Tracks" : "Collection")
-                    .font(.largeTitle.bold())
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityAddTraits(.isHeader)
+            // The search only shows its bar while it opens, above a section with the same title.
+            if !isSearchTab {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(showsFavorites ? "Favorite Tracks" : "Albums")
+                        .font(.largeTitle.bold())
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
-            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) { filterMenu }
         }
     }
@@ -355,7 +372,7 @@ struct CollectionView: View {
 
     private func favoriteRow(_ found: FoundTrack) -> some View {
         let remove = { withAnimation { CollectionHistory.shared.toggleLike(at: found.id.index, of: found.album) } }
-        return NavigationLink(value: AlbumPage(found.album, from: found.id)) {
+        return NavigationLink(value: LibraryPage.album(AlbumPage(found.album, from: found.id))) {
             FavoriteTrackRow(found: found, zoomNamespace: zoom, onRemove: remove)
         }
         .navigationLinkIndicatorVisibility(.hidden)
@@ -376,6 +393,7 @@ struct CollectionView: View {
     @ViewBuilder
     private func contextMenu(_ album: Album) -> some View {
         editButton(album)
+        Button("Add to a Collection", systemImage: "plus.square.on.square") { addingToCollection = album }
         if let id = album.discogsID, let url = URL(string: "https://www.discogs.com/release/\(id)") {
             Link(destination: url) {
                 Label("View on Discogs", systemImage: "safari")

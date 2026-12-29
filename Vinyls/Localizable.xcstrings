@@ -27,6 +27,16 @@
         }
       }
     },
+    "Add Albums" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des albums"
+          }
+        }
+      }
+    },
     "Add Manually" : {
       "localizations" : {
         "fr" : {
@@ -43,6 +53,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter un disque"
+          }
+        }
+      }
+    },
+    "Add albums from here, or touch and hold one in your list of albums." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des albums ici, ou toucher un album de la liste sans relâcher."
           }
         }
       }
@@ -67,12 +87,22 @@
         }
       }
     },
+    "Add to a Collection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter à une collection"
+          }
+        }
+      }
+    },
     "Adds this release to your collection" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute cette édition à votre collection"
+            "value" : "Ajoute cette édition à la collection"
           }
         }
       }
@@ -107,12 +137,12 @@
         }
       }
     },
-    "Albums, artists, tracks" : {
+    "Albums, artists…" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Albums, artistes, morceaux"
+            "value" : "Albums, artistes…"
           }
         }
       }
@@ -142,7 +172,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez Vinyls à utiliser l’appareil photo dans Réglages pour photographier vos disques."
+            "value" : "Autoriser Vinyls à utiliser l’appareil photo dans Réglages pour photographier les disques."
           }
         }
       }
@@ -272,7 +302,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifiez le filtre de format pour voir le reste de votre collection."
+            "value" : "Modifier le filtre de format pour voir le reste de la collection."
           }
         }
       }
@@ -282,7 +312,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifiez le filtre de format pour voir vos autres morceaux favoris."
+            "value" : "Modifier le filtre de format pour voir les autres morceaux favoris."
           }
         }
       }
@@ -303,6 +333,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir une image d’étiquette"
+          }
+        }
+      }
+    },
+    "Choose an Image" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir une image"
           }
         }
       }
@@ -337,12 +377,22 @@
         }
       }
     },
-    "Collection" : {
+    "Collection Name" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collection"
+            "value" : "Nom de la collection"
+          }
+        }
+      }
+    },
+    "Collections" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collections"
           }
         }
       }
@@ -420,6 +470,16 @@
         }
       }
     },
+    "Delete Collection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la collection"
+          }
+        }
+      }
+    },
     "Disc %lld" : {
       "localizations" : {
         "fr" : {
@@ -490,6 +550,16 @@
         }
       }
     },
+    "Edit Collection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la collection"
+          }
+        }
+      }
+    },
     "Edit Discs" : {
       "localizations" : {
         "fr" : {
@@ -516,6 +586,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Édition : %@"
+          }
+        }
+      }
+    },
+    "Empty Collection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection vide"
           }
         }
       }
@@ -555,7 +635,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cadrez la pochette dans le carré"
+            "value" : "Cadrer la pochette dans le carré"
           }
         }
       }
@@ -565,7 +645,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cadrez l’étiquette dans le cercle"
+            "value" : "Cadrer l’étiquette dans le cercle"
           }
         }
       }
@@ -590,12 +670,32 @@
         }
       }
     },
+    "Group albums the way you like: by mood, by shelf, by genre…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regrouper les albums par ambiance, par étagère, par genre…"
+          }
+        }
+      }
+    },
+    "In Your Collections" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les collections"
+          }
+        }
+      }
+    },
     "In your collection" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans votre collection"
+            "value" : "Dans la collection"
           }
         }
       }
@@ -630,6 +730,16 @@
         }
       }
     },
+    "More" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        }
+      }
+    },
     "MusicBrainz Cover" : {
       "localizations" : {
         "fr" : {
@@ -655,7 +765,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MusicBrainz est occupé, réessayez dans un instant."
+            "value" : "MusicBrainz est occupé, réessayer dans un instant."
           }
         }
       }
@@ -670,12 +780,12 @@
         }
       }
     },
-    "My Collection" : {
+    "New Collection" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ma collection"
+            "value" : "Nouvelle collection"
           }
         }
       }
@@ -686,6 +796,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nouveau disque"
+          }
+        }
+      }
+    },
+    "No Collections Yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune collection"
           }
         }
       }
@@ -855,7 +975,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photographiez la pochette bien de face : elle est recadrée en carré."
+            "value" : "Photographier la pochette bien de face : elle est recadrée en carré."
           }
         }
       }
@@ -930,6 +1050,16 @@
         }
       }
     },
+    "Remove from Collection" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de la collection"
+          }
+        }
+      }
+    },
     "Remove from Favorites" : {
       "localizations" : {
         "fr" : {
@@ -990,22 +1120,12 @@
         }
       }
     },
-    "Scan barcode" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scanner"
-          }
-        }
-      }
-    },
     "Scan the barcode of a vinyl or a CD to add it to your collection." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scannez le code-barres d’un vinyle ou d’un CD pour l’ajouter à votre collection."
+            "value" : "Scanner le code-barres d’un vinyle ou d’un CD pour l’ajouter à la collection."
           }
         }
       }
@@ -1045,7 +1165,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherchez le disque par titre, artiste ou code-barres imprimé au dos."
+            "value" : "Rechercher le disque par titre, artiste ou code-barres imprimé au dos."
           }
         }
       }
@@ -1150,6 +1270,16 @@
         }
       }
     },
+    "Take a Photo" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prendre une photo"
+          }
+        }
+      }
+    },
     "Take a Photo of the Cover" : {
       "localizations" : {
         "fr" : {
@@ -1175,7 +1305,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le cœur d’un morceau dans un album pour le retrouver ici."
+            "value" : "Toucher le cœur d’un morceau dans un album pour le retrouver ici."
           }
         }
       }
@@ -1185,7 +1315,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La couleur des disques est déduite de l’édition. Vous pourrez la modifier ensuite."
+            "value" : "La couleur des disques est déduite de l’édition. Elle pourra être modifiée ensuite."
           }
         }
       }
@@ -1215,7 +1345,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le catalogue de disques est injoignable, réessayez plus tard."
+            "value" : "Le catalogue de disques est injoignable, réessayer plus tard."
           }
         }
       }
@@ -1225,7 +1355,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce disque n’est pas encore répertorié en ligne. Vous pouvez l’ajouter vous-même, avec une photo de sa pochette."
+            "value" : "Ce disque n’est pas encore répertorié en ligne. Il peut être ajouté à la main, avec une photo de sa pochette."
           }
         }
       }
@@ -1290,6 +1420,16 @@
         }
       }
     },
+    "Use the Album Covers" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser les pochettes des albums"
+          }
+        }
+      }
+    },
     "Use the MusicBrainz Cover" : {
       "localizations" : {
         "fr" : {
@@ -1345,7 +1485,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quel format possédez-vous ?"
+            "value" : "Quel est le format ?"
           }
         }
       }
@@ -1385,7 +1525,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre photo"
+            "value" : "Photo personnelle"
           }
         }
       }
@@ -1395,7 +1535,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre disque n’est pas dans la liste ? Décrivez-le vous-même, avec une photo de sa pochette."
+            "value" : "Le disque n’est pas dans la liste ? Il peut être décrit à la main, avec une photo de sa pochette."
           }
         }
       }
@@ -1520,6 +1660,23 @@
         }
       }
     },
+    "search.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche"
+          }
+        }
+      }
+    },
     "undo.add" : {
       "comment" : "Follows “Undo” or “Redo” in the system alert.",
       "extractionState" : "manual",
@@ -1534,6 +1691,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "l’ajout de l’album"
+          }
+        }
+      }
+    },
+    "undo.addCollection" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Collection"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la création de la collection"
           }
         }
       }
@@ -1556,6 +1731,24 @@
         }
       }
     },
+    "undo.deleteCollection" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Collection"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la suppression de la collection"
+          }
+        }
+      }
+    },
     "undo.edit" : {
       "comment" : "Follows “Undo” or “Redo” in the system alert.",
       "extractionState" : "manual",
@@ -1574,6 +1767,24 @@
         }
       }
     },
+    "undo.editCollection" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection Changes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la modification de la collection"
+          }
+        }
+      }
+    },
     "undo.like" : {
       "comment" : "Follows “Undo” or “Redo” in the system alert.",
       "extractionState" : "manual",
@@ -1588,6 +1799,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "le changement de favori"
+          }
+        }
+      }
+    },
+    "undo.membership" : {
+      "comment" : "Follows “Undo” or “Redo” in the system alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection Albums"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le changement de collection"
           }
         }
       }
@@ -1625,7 +1854,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est déjà dans votre collection."
+            "value" : "« %@ » est déjà dans la collection."
           }
         }
       }

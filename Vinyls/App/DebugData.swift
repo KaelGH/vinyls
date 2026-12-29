@@ -5,7 +5,7 @@ import SwiftUI
 /// In-memory albums for SwiftUI previews (no network, no covers).
 enum PreviewData {
     static let container: ModelContainer = {
-        let container = try! ModelContainer(for: Album.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let container = try! ModelContainer(for: Album.self, AlbumCollection.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let red = RGBColor(hex: 0xF21E1D), green = RGBColor(hex: 0x30B94A), gold = RGBColor(hex: 0xFFC95E)
         let samples = [
             Album(releaseID: "1", title: "Minecraft Volume Alpha", artist: "C418", year: 2015, format: .vinyl, discs: [Disc(color: green)]),

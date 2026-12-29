@@ -5,8 +5,8 @@ extension View {
     /// Removes the drop shadow around the page and the dimming of the page below that the zoom
     /// navigation transitions of this navigation stack add (SwiftUI exposes no option for them), so
     /// a page just grows out of the list instead of floating over it as a card. Apply it to the
-    /// root view of the stack, which is in the window before any transition starts.
-    /// `onPhase` tells where the page opened over that root view stands.
+    /// list, which is in the window before any transition starts.
+    /// `onPhase` tells where the page opened over that list stands.
     func flatZoomTransition(onPhase: @escaping (ZoomPhase) -> Void) -> some View {
         background(FlatZoomTransition(onPhase: onPhase).accessibilityHidden(true))
     }
@@ -52,6 +52,8 @@ private struct FlatZoomTransition: UIViewRepresentable {
         private static let twinDelay: CFTimeInterval = 0.03
         private weak var watchedWindow: UIWindow?
         private weak var navigation: UINavigationController?
+        /// Page of the stack this view is in: the list the other pages open from.
+        private weak var base: UIViewController?
         private var observer: CFRunLoopObserver?
         /// Last time this stack's navigation was seen transitioning.
         private var lastTransition: CFTimeInterval = 0
@@ -73,7 +75,7 @@ private struct FlatZoomTransition: UIViewRepresentable {
             super.didMoveToWindow()
             guard let window else { return }
             watchedWindow = window
-            navigation = Self.navigationController(of: self)
+            (navigation, base) = Self.navigationController(of: self)
             if observer == nil { startObserving() }
             flattenIfNeeded(force: true)
         }
@@ -101,7 +103,7 @@ private struct FlatZoomTransition: UIViewRepresentable {
 
         private func flattenIfNeeded(force: Bool = false) {
             guard let window = watchedWindow else { return }
-            if phase != .closed, let navigation, navigation.viewControllers.count == 1, navigation.transitionCoordinator == nil {
+            if phase != .closed, let navigation, navigation.topViewController === base, navigation.transitionCoordinator == nil {
                 if phase == .open {
                     // A page closed without a transition.
                     setPhase(.closed)
@@ -145,15 +147,16 @@ private struct FlatZoomTransition: UIViewRepresentable {
         private func follow(
             _ coordinator: UIViewControllerTransitionCoordinator, in navigation: UINavigationController
         ) {
-            guard followed !== coordinator else { return }
+            // Not when the list itself is being closed.
+            guard followed !== coordinator, let base, navigation.viewControllers.contains(base) else { return }
             followed = coordinator
             landed = nil
             restoreCopy()
-            if coordinator.viewController(forKey: .to) !== navigation.viewControllers.first {
+            if coordinator.viewController(forKey: .to) !== base {
                 setPhase(.moving)
                 coordinator.animate(alongsideTransition: nil) { [weak self, weak navigation] context in
-                    guard !context.isCancelled, let navigation, navigation.viewControllers.count > 1 else { return }
-                    self?.setPhase(.open)
+                    guard !context.isCancelled, let self, let navigation, navigation.topViewController !== self.base else { return }
+                    self.setPhase(.open)
                 }
             } else if coordinator.isInteractive {
                 coordinator.notifyWhenInteractionChanges { [weak self, weak coordinator] context in
@@ -173,7 +176,7 @@ private struct FlatZoomTransition: UIViewRepresentable {
         ) {
             guard abandoned !== coordinator, coordinator.isCancelled, !coordinator.isInteractive,
                   let page = coordinator.viewController(forKey: .to),
-                  page !== navigation.viewControllers.first else { return }
+                  page !== base else { return }
             abandoned = coordinator
             let landing = land(coordinator) { [weak page] in page?.view.isUserInteractionEnabled = false }
             coordinator.animate(alongsideTransition: nil) { [weak page] _ in
@@ -203,7 +206,7 @@ private struct FlatZoomTransition: UIViewRepresentable {
         ) {
             guard landed === coordinator else { return }
             if phase == .moving {
-                guard let root = navigation.viewControllers.first?.viewIfLoaded,
+                guard let root = base?.viewIfLoaded,
                       let list = Self.list(in: root), list.isDragging else { return }
                 overtakenAt = CACurrentMediaTime()
                 setPhase(.overtaken)
@@ -271,15 +274,15 @@ private struct FlatZoomTransition: UIViewRepresentable {
             return white < 0.05 && alpha > 0 && alpha < 1
         }
 
-        private static func navigationController(of view: UIView) -> UINavigationController? {
+        private static func navigationController(of view: UIView) -> (UINavigationController?, UIViewController?) {
             var responder: UIResponder? = view
             while let current = responder {
-                if let controller = current as? UIViewController, let navigation = controller.navigationController {
-                    return navigation
+                if let page = current as? UIViewController, let navigation = page.parent as? UINavigationController {
+                    return (navigation, page)
                 }
                 responder = current.next
             }
-            return nil
+            return (nil, nil)
         }
     }
 }

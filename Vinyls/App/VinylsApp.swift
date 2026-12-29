@@ -7,33 +7,36 @@ struct VinylsApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: Album.self)
+        .modelContainer(for: [Album.self, AlbumCollection.self])
     }
 }
 
 enum AppTab: Hashable {
-    case collection, scan, search
+    case albums, collections, search
 }
 
-/// Native iOS 26 tab bar: two destinations (Collection, Scan barcode) plus the detached
-/// search button in the bottom bar, as in Photos. Search is not a separate screen: it shows
-/// the collection list filtered live, followed by MusicBrainz records to add, opens the keyboard right away with the field just above
-/// it, and Cancel brings back the tab the user came from.
+/// Native iOS 26 tab bar: two destinations (Albums, Collections) plus the detached search button in
+/// the bottom bar, as in Photos. Search is not a separate screen: it shows the list of albums filtered
+/// live, followed by MusicBrainz records to add, opens the keyboard right away with the field just above
+/// it, and Cancel brings back the tab the user came from. The barcode scanner opens from there.
 struct RootView: View {
-    @State private var selection: AppTab = ProcessInfo.processInfo.arguments.contains("-lookup") ? .scan : .collection
-    @State private var lastDestination: AppTab = .collection
+    @State private var selection: AppTab = .albums
+    @State private var lastDestination: AppTab = .albums
+    @State private var isScanning = ProcessInfo.processInfo.arguments.contains("-lookup")
     @State private var searchText = ""
     @State private var searchTokens: [SearchToken] = []
     @State private var isSearching = false
-    /// Album pages open in each tab.
-    @State private var collectionPath: [AlbumPage] = []
-    @State private var searchPath: [AlbumPage] = []
+    /// Pages open in each tab.
+    @State private var albumsPath: [LibraryPage] = []
+    @State private var collectionsPath: [LibraryPage] = []
+    @State private var searchPath: [LibraryPage] = []
     /// Album just added, that the collection is about to show and open.
     @State private var addedAlbum: Album?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
 
-    /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types.
+    /// Search the menu was closed for (a pick or Return): it comes back as soon as the user types,
+    /// or edits the field again.
     @State private var menuClosedFor: SearchScope?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// While the keyboard is up, the bottom safe area stops at its top edge, under the search
@@ -60,7 +63,8 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.snappy, value: isVisible)
+        // It goes at once: only its coming is animated.
+        .animation(isVisible ? .snappy(duration: 0.2) : nil, value: isVisible)
     }
 
     /// Field changes are not animated: the search field lays its text out after the tokens, and
@@ -82,6 +86,7 @@ struct RootView: View {
 
     /// From a barcode with no match: open the search tab with its field already focused.
     private func openSearch() {
+        isScanning = false
         selection = .search
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
@@ -92,9 +97,10 @@ struct RootView: View {
     /// Whatever the way it was added (scan, search, by hand): back to the collection, which scrolls
     /// to the album and opens it.
     private func show(_ album: Album) {
-        collectionPath = []
-        lastDestination = .collection
-        selection = .collection
+        isScanning = false
+        albumsPath = []
+        lastDestination = .albums
+        selection = .albums
         isSearching = false
         searchText = ""
         searchTokens = []
@@ -108,61 +114,94 @@ struct RootView: View {
         switch change.kind {
         case .removed:
             addedAlbum = nil
-            collectionPath.removeAll { $0.album.releaseID == change.releaseID }
-            searchPath.removeAll { $0.album.releaseID == change.releaseID }
+            albumsPath.removeAll { $0.album?.releaseID == change.releaseID }
+            searchPath.removeAll { $0.album?.releaseID == change.releaseID }
+            collectionsPath.removeAll { $0.album?.releaseID == change.releaseID }
         case .shown:
             if selection == .search {
-                if searchPath.last?.album.releaseID == change.releaseID { return }
+                if searchPath.last?.album?.releaseID == change.releaseID { return }
                 searchPath = []
                 let album = CollectionHistory.album(change.releaseID, in: modelContext)
                 if searchScope.isActive, let album,
                    album.matches(searchScope) || !album.tracks(matching: searchScope).isEmpty { return }
-                lastDestination = .collection
+                lastDestination = .albums
                 isSearching = false
+            } else if selection == .collections, collectionsPath.last?.album?.releaseID == change.releaseID {
+                return
             }
-            selection = .collection
-            if collectionPath.last?.album.releaseID != change.releaseID { collectionPath = [] }
+            selection = .albums
+            if albumsPath.last?.album?.releaseID != change.releaseID { albumsPath = [] }
+        }
+    }
+
+    /// Same for a collection: closes it once removed, else goes where it can be seen.
+    private func follow(_ change: CollectionHistory.CollectionChange) {
+        let page = LibraryPage.collection(change.collectionID)
+        switch change.kind {
+        case .removed:
+            albumsPath.closeCollection(change.collectionID)
+            collectionsPath.closeCollection(change.collectionID)
+            searchPath.closeCollection(change.collectionID)
+        case .shown:
+            if selection == .albums, albumsPath.contains(page) { return }
+            if selection == .search, searchPath.contains(page) { return }
+            if !collectionsPath.contains(page) { collectionsPath = [] }
+            lastDestination = .collections
+            isSearching = false
+            selection = .collections
+        case .membership:
+            break // made from the album as well as from the collection: stays there
         }
     }
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Collection", systemImage: "music.note.square.stack.fill", value: .collection) {
-                NavigationStack(path: $collectionPath) {
-                    CollectionView(onScan: { selection = .scan }, revealing: addedAlbum) { album in
+            Tab("Albums", systemImage: "music.note.square.stack.fill", value: .albums) {
+                NavigationStack(path: $albumsPath) {
+                    CollectionView(onScan: { isScanning = true }, revealing: addedAlbum) { album in
                         addedAlbum = nil
-                        collectionPath = [AlbumPage(album)]
+                        albumsPath = [.album(AlbumPage(album))]
                     }
                         .containerBackground(Color.appBackground, for: .navigation)
                         .ignoresTapsBehindBars()
                 }
+                .environment(\.openCollection) { albumsPath.openCollection($0) }
             }
 
-            Tab("Scan barcode", systemImage: "barcode.viewfinder", value: .scan) {
-                ScanView(isActive: selection == .scan, onSearch: openSearch, onImported: show)
+            Tab("Collections", systemImage: "square.grid.2x2.fill", value: .collections) {
+                NavigationStack(path: $collectionsPath) {
+                    CollectionsView()
+                        .containerBackground(Color.appBackground, for: .navigation)
+                        .ignoresTapsBehindBars()
+                }
+                .environment(\.openCollection) { collectionsPath.openCollection($0) }
             }
 
             Tab(value: .search, role: .search) {
                 NavigationStack(path: $searchPath) {
-                    CollectionView(search: searchScope, onScan: { selection = .scan }, onAdded: show) { searchPath = [$0] }
+                    CollectionView(search: searchScope, isSearchTab: true, onScan: { isScanning = true }, onAdded: show) { searchPath = [.album($0)] }
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
+                        // As in Photos: the blur would jump ahead of the bar, which moves with the keyboard.
+                        .scrollEdgeEffectHidden(true, for: .bottom)
                         // After the menu's inset, so the rows beside the menu keep working.
                         .ignoresTapsBehindBars(bottomClearance: isKeyboardVisible ? searchFieldClearance : BarTouchGuard.bottomMargin)
                 }
-                // Search context (My Collection, Vinyl, CD, Artist) shown as tokens at the start of the
+                .environment(\.openCollection) { searchPath.openCollection($0) }
+                // Search context (Albums, Vinyl, CD, Artist) shown as tokens at the start of the
                 // field, picked from `tokenMenu` above it.
                 .searchable(
                     text: $searchText,
                     tokens: $searchTokens,
                     isPresented: $isSearching,
-                    prompt: "Albums, artists, tracks"
+                    prompt: "Albums, artists…"
                 ) { token in
                     Label(token.label, systemImage: token.systemImage)
                 }
                 .onSubmit(of: .search) { menuClosedFor = searchScope }
                 // As in Messages: swiping down from the field lowers the keyboard.
                 .keyboardSwipeDownDismiss()
+                .searchBarcodeButton(isSearching: isSearching, isEmpty: searchText.isEmpty && searchTokens.isEmpty, isCovered: !searchPath.isEmpty) { isScanning = true }
                 .onChange(of: searchTokens) { SearchTokenFont.match() }
                 .onChange(of: dynamicTypeSize) { SearchTokenFont.match() }
             }
@@ -174,10 +213,16 @@ struct RootView: View {
         .tabViewSearchActivation(.searchTabSelection)
         .tabBarMinimizeBehavior(.onScrollDown)
         .undoResponder()
+        .fullScreenCover(isPresented: $isScanning) {
+            ScanView(onSearch: openSearch, onImported: show)
+        }
         .onChange(of: undoManager, initial: true) { _, manager in
             CollectionHistory.shared.undoManager = manager
         }
         .onChange(of: CollectionHistory.shared.lastChange) { _, change in
+            if let change { follow(change) }
+        }
+        .onChange(of: CollectionHistory.shared.lastCollectionChange) { _, change in
             if let change { follow(change) }
         }
         .onChange(of: selection) { _, tab in
@@ -193,12 +238,16 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            // Sent again when a keyboard already up changes: only its return brings the menu back.
+            if !isKeyboardVisible {
+                menuClosedFor = nil
+            }
             isKeyboardVisible = true
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             isKeyboardVisible = false
             // However the keyboard went (Return, a swipe on the field, scrolling), the menu goes
-            // with it, and comes back as soon as the user types.
+            // with it, and comes back with it, or as soon as the user types.
             if isSearching { menuClosedFor = searchScope }
         }
         .task {

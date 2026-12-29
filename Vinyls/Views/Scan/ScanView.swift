@@ -65,13 +65,13 @@ nonisolated enum ReleaseLookup: Identifiable, Hashable, Sendable {
     }
 }
 
-/// "Scan barcode" tab: camera scanner. Records without a readable barcode are found with the search
-/// button of the tab bar, which also searches MusicBrainz.
+/// Camera scanner, opened over the app from the search. Records without a readable barcode are found
+/// by the search itself, which also looks online.
 struct ScanView: View {
-    var isActive: Bool
     var onSearch: () -> Void
     var onImported: (Album) -> Void
 
+    @Environment(\.dismiss) private var dismiss
     @State private var lookup: ReleaseLookup?
     /// Number of scans, for the success haptic (rescanning the same code gives it again).
     @State private var scanCount = 0
@@ -87,7 +87,7 @@ struct ScanView: View {
         NavigationStack {
             Group {
                 if BarcodeScanner.isAvailable {
-                    BarcodeScanner(isActive: isActive && lookup == nil) { code in
+                    BarcodeScanner(isActive: lookup == nil) { code in
                         guard lookup == nil,
                               code != closedCode || Date.now.timeIntervalSince(closedAt) > Self.rescanDelay
                         else { return }
@@ -119,6 +119,11 @@ struct ScanView: View {
             .containerBackground(Color.appBackground, for: .navigation)
             .navigationTitle("Scan Barcode")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
             .sensoryFeedback(.success, trigger: scanCount)
             #if DEBUG
             // Simulator has no camera: launch with `-lookup <barcode or text>` to open the results directly.

@@ -17,20 +17,26 @@ struct FoundTracksSection: View {
     var body: some View {
         // One more is shown rather than hidden behind a button.
         let showsAll = expandedQuery == query || tracks.count <= Self.limit + 1
+        let shown = !isExpanded ? [] : showsAll ? tracks[...] : tracks.prefix(Self.limit)
         Section {
-            ForEach(!isExpanded ? [] : showsAll ? tracks[...] : tracks.prefix(Self.limit)) { found in
+            ForEach(shown) { found in
+                let isLast = showsAll && found.id == shown.last?.id
                 Button { onOpen(found) } label: { FoundTrackRow(found: found, zoomNamespace: zoomNamespace) }
                     // List buttons tint their whole label with the accent color: keep text in label colors.
                     .foregroundStyle(.primary)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 28))
+                    .listRowInsets(EdgeInsets(
+                        top: 10, leading: 24, bottom: isLast ? ResultsSectionHeader.bottomInset : 10, trailing: 28
+                    ))
             }
             if isExpanded, !showsAll {
                 Button("Show All \(tracks.count) Tracks") { withAnimation { expandedQuery = query } }
                     .foregroundStyle(.tint)
                     .listRowSeparator(.hidden, edges: .bottom)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 28))
+                    .listRowInsets(EdgeInsets(
+                        top: 10, leading: 24, bottom: ResultsSectionHeader.bottomInset, trailing: 28
+                    ))
             }
         } header: {
             ResultsSectionHeader(title: "Tracks", count: tracks.count, isExpanded: $isExpanded)
