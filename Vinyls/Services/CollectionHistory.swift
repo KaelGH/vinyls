@@ -19,6 +19,8 @@ final class CollectionHistory {
         enum Kind { case shown, removed }
         let kind: Kind
         let releaseID: String
+        /// Track liked or no longer liked, when that is the change.
+        var trackIndex: Int?
         private let id = UUID()
     }
 
@@ -63,15 +65,23 @@ final class CollectionHistory {
 
     /// Likes the track at `index`, or no longer does.
     func toggleLike(at index: Int, of album: Album) {
+        guard let tracks = album.tracks, tracks.indices.contains(index) else { return }
+        setLike(at: index, of: album, to: tracks[index].isLiked == true ? nil : true, since: tracks[index].isLiked == true ? nil : .now)
+    }
+
+    /// Undoing gives the track its date back, and so its place among the favorites.
+    private func setLike(at index: Int, of album: Album, to isLiked: Bool?, since date: Date?) {
         guard let context = album.modelContext, var tracks = album.tracks, tracks.indices.contains(index) else { return }
-        tracks[index].isLiked = tracks[index].isLiked == true ? nil : true
+        let before = tracks[index]
+        tracks[index].isLiked = isLiked
+        tracks[index].likedAt = date
         album.tracks = tracks
         try? context.save()
         let releaseID = album.releaseID
         register(named: Self.likeName) { history in
             guard let album = Self.album(releaseID, in: context) else { return }
-            history.toggleLike(at: index, of: album)
-            history.lastChange = Change(kind: .shown, releaseID: releaseID)
+            history.setLike(at: index, of: album, to: before.isLiked, since: before.likedAt)
+            history.lastChange = Change(kind: .shown, releaseID: releaseID, trackIndex: index)
         }
     }
 
@@ -91,7 +101,7 @@ final class CollectionHistory {
         String(localized: "undo.rating", defaultValue: "Rating", comment: "Follows “Undo” or “Redo” in the system alert.")
     }
     private static var likeName: String {
-        String(localized: "undo.like", defaultValue: "Like", comment: "Follows “Undo” or “Redo” in the system alert.")
+        String(localized: "undo.like", defaultValue: "Favorite Track", comment: "Follows “Undo” or “Redo” in the system alert.")
     }
 
     private func register(named name: String, _ action: @escaping @MainActor (CollectionHistory) -> Void) {

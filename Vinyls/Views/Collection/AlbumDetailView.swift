@@ -281,8 +281,8 @@ private struct TrackList: View {
         .padding(.vertical, 11)
         .sensoryFeedback(.selection, trigger: isLiked)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(isLiked ? Text("Liked") : Text(verbatim: ""))
-        .accessibilityAction(named: isLiked ? Text("Unlike") : Text("Like")) { onToggleLike(index) }
+        .accessibilityValue(isLiked ? Text("Favorite") : Text(verbatim: ""))
+        .accessibilityAction(named: isLiked ? Text("Remove from Favorites") : Text("Add to Favorites")) { onToggleLike(index) }
     }
 
     /// "12 tracks, 45 minutes"

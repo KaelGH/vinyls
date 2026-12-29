@@ -63,6 +63,8 @@ nonisolated struct Track: Codable, Hashable, Sendable {
     var length: Int?
     /// Liked by the user (optional so tracks saved before the ratings still decode).
     var isLiked: Bool?
+    /// When it was liked (`nil` for the tracks liked before this was kept).
+    var likedAt: Date?
 
     var duration: Duration? { length.map { .milliseconds($0) } }
 }

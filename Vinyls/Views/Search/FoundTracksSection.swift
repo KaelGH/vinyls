@@ -42,20 +42,14 @@ private struct FoundTrackRow: View {
     let found: FoundTrack
     let zoomNamespace: Namespace.ID
 
-    @ScaledMetric(relativeTo: .body) private var coverSide: CGFloat = 48
-
     var body: some View {
         HStack(spacing: 14) {
-            cover
-                .frame(width: min(coverSide, 80), height: min(coverSide, 80))
-                .clipShape(.rect(cornerRadius: 4))
-                .accessibilityHidden(true)
-                .zoomSource(id: found.id, in: zoomNamespace)
+            TrackCover(found: found, zoomNamespace: zoomNamespace)
             VStack(alignment: .leading, spacing: 2) {
                 Text(found.track.title)
                     .font(.body)
                     .lineLimit(2)
-                Text(verbatim: "\(found.album.title) · \(found.number)")
+                Text(verbatim: found.albumAndNumber)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -66,6 +60,22 @@ private struct FoundTrackRow: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Small cover of a track's album, which the page zooms out of.
+struct TrackCover: View {
+    let found: FoundTrack
+    let zoomNamespace: Namespace.ID
+
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 48
+
+    var body: some View {
+        cover
+            .frame(width: min(side, 80), height: min(side, 80))
+            .clipShape(.rect(cornerRadius: 4))
+            .accessibilityHidden(true)
+            .zoomSource(id: found.id, in: zoomNamespace)
     }
 
     @ViewBuilder
