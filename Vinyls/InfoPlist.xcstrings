@@ -13,7 +13,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vinyls utilise l’appareil photo pour scanner le code-barres de vos disques et photographier leurs pochettes et étiquettes."
+            "value": "Vinyls utilise l’appareil photo pour scanner le code-barres des disques et photographier leurs pochettes et étiquettes."
           }
         }
       }
@@ -33,7 +33,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vinyls cherche vos disques dans le catalogue hébergé sur votre ordinateur."
+            "value": "Vinyls cherche les disques dans le catalogue hébergé sur un ordinateur du réseau local."
           }
         }
       }

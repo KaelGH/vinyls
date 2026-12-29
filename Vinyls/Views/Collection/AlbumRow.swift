@@ -5,6 +5,8 @@ struct AlbumRow: View {
     let album: Album
     /// Namespace of the zoom transition to the album's detail view (source = the artwork).
     var zoomNamespace: Namespace.ID?
+    /// Collection this row belongs to; `nil` in the list of all the albums.
+    var collectionID: String?
     /// Search results show the barcode, to compare editions with the record in hand.
     var showsBarcode = false
 
@@ -31,13 +33,14 @@ struct AlbumRow: View {
                 rollsWithScroll: true
             )
             // Remembered for the zoom transition, so the album page starts from what the list shows.
-            .onGeometryChange(for: CGFloat.self) { [rollViewport, reduceMotion] proxy in
-                reduceMotion ? 0 : AlbumArtwork.scrollRollIn(midY: proxy.frame(in: .global).midY, viewport: rollViewport)
+            // Not from the search, where the discs stay out: the other list still has its own state to start from.
+            .onGeometryChange(for: CGFloat?.self) { [rollViewport, reduceMotion] proxy in
+                rollViewport.frame.isEmpty ? nil : reduceMotion ? 0 : AlbumArtwork.scrollRollIn(midY: proxy.frame(in: .global).midY, viewport: rollViewport)
             } action: { rollIn in
-                AlbumArtwork.listRollIn[album.persistentModelID] = rollIn
+                if let rollIn { AlbumArtwork.listRollIn[album.persistentModelID] = rollIn }
             }
             .accessibilityHidden(true)
-            .zoomSource(id: album.persistentModelID, in: zoomNamespace)
+            .zoomSource(id: AlbumPage.rowID(of: album, in: collectionID), in: zoomNamespace)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(album.title)

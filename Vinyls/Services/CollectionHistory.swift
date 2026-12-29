@@ -25,6 +25,16 @@ final class CollectionHistory {
     }
 
     private(set) var lastChange: Change?
+
+    /// Same, for a collection of albums.
+    struct CollectionChange: Equatable {
+        enum Kind { case shown, removed, membership }
+        let kind: Kind
+        let collectionID: String
+        private let id = UUID()
+    }
+
+    private(set) var lastCollectionChange: CollectionChange?
     @ObservationIgnored weak var undoManager: UndoManager?
 
     // MARK: Actions of the user
@@ -85,7 +95,70 @@ final class CollectionHistory {
         }
     }
 
+    // MARK: Collections
+
+    /// Creates the collection, or changes it when it exists.
+    func save(_ copy: CollectionCopy, in context: ModelContext) {
+        let exists = Self.collection(copy.collectionID, in: context) != nil
+        setCollection(copy.collectionID, to: copy, in: context, named: exists ? Self.editCollectionName : Self.addCollectionName)
+    }
+
+    /// Its albums stay.
+    func delete(_ collection: AlbumCollection) {
+        guard let context = collection.modelContext else { return }
+        setCollection(collection.collectionID, to: nil, in: context, named: Self.deleteCollectionName)
+    }
+
+    func setMembership(of album: Album, in collection: AlbumCollection, to isMember: Bool) {
+        guard let context = collection.modelContext, collection.releaseIDs.contains(album.releaseID) != isMember else { return }
+        var copy = CollectionCopy(collection)
+        if isMember { copy.releaseIDs.append(album.releaseID) } else { copy.releaseIDs.removeAll { $0 == album.releaseID } }
+        setCollection(copy.collectionID, to: copy, in: context, named: Self.membershipName, isMembership: true)
+    }
+
+    /// Creates, changes or (`nil`) deletes a collection. Undoing sets it back to what it was.
+    private func setCollection(
+        _ collectionID: String, to copy: CollectionCopy?, in context: ModelContext, named name: String, isMembership: Bool = false
+    ) {
+        let current = Self.collection(collectionID, in: context)
+        let before = current.map(CollectionCopy.init)
+        guard before != copy else { return }
+        withAnimation {
+            if let copy {
+                if let current { copy.apply(to: current) } else { context.insert(copy.makeCollection()) }
+            } else if let current {
+                context.delete(current)
+            }
+        }
+        try? context.save()
+        register(named: name) { history in
+            history.setCollection(collectionID, to: before, in: context, named: name, isMembership: isMembership)
+            history.lastCollectionChange = CollectionChange(
+                kind: before == nil ? .removed : isMembership ? .membership : .shown, collectionID: collectionID
+            )
+        }
+    }
+
+    static func collection(_ collectionID: String, in context: ModelContext) -> AlbumCollection? {
+        var descriptor = FetchDescriptor<AlbumCollection>(predicate: #Predicate { $0.collectionID == collectionID })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
     // MARK: Undo and redo
+
+    private static var addCollectionName: String {
+        String(localized: "undo.addCollection", defaultValue: "New Collection", comment: "Follows “Undo” or “Redo” in the system alert.")
+    }
+    private static var editCollectionName: String {
+        String(localized: "undo.editCollection", defaultValue: "Collection Changes", comment: "Follows “Undo” or “Redo” in the system alert.")
+    }
+    private static var deleteCollectionName: String {
+        String(localized: "undo.deleteCollection", defaultValue: "Delete Collection", comment: "Follows “Undo” or “Redo” in the system alert.")
+    }
+    private static var membershipName: String {
+        String(localized: "undo.membership", defaultValue: "Collection Albums", comment: "Follows “Undo” or “Redo” in the system alert.")
+    }
 
     private static var addName: String {
         String(localized: "undo.add", defaultValue: "Add Album", comment: "Follows “Undo” or “Redo” in the system alert.")
@@ -123,15 +196,26 @@ final class CollectionHistory {
 
     private func remove(_ album: Album, from context: ModelContext, named name: String) {
         let copy = AlbumCopy(album)
+        // It leaves its collections, and undoing puts it back at the same place.
+        var places: [String: Int] = [:]
+        for collection in (try? context.fetch(FetchDescriptor<AlbumCollection>())) ?? [] {
+            guard let index = collection.releaseIDs.firstIndex(of: copy.releaseID) else { continue }
+            places[collection.collectionID] = index
+            collection.releaseIDs.remove(at: index)
+        }
         withAnimation { context.delete(album) }
         try? context.save()
-        register(named: name) { $0.restore(copy, in: context, named: name) }
+        register(named: name) { [places] in $0.restore(copy, places: places, in: context, named: name) }
     }
 
-    private func restore(_ copy: AlbumCopy, in context: ModelContext, named name: String) {
+    private func restore(_ copy: AlbumCopy, places: [String: Int], in context: ModelContext, named name: String) {
         if Self.album(copy.releaseID, in: context) == nil {
             let album = copy.makeAlbum()
             withAnimation { context.insert(album) }
+            for (collectionID, index) in places {
+                guard let collection = Self.collection(collectionID, in: context) else { continue }
+                collection.releaseIDs.insert(copy.releaseID, at: min(index, collection.releaseIDs.count))
+            }
             try? context.save()
             // Removed while its pictures were loading: they are fetched again.
             if !copy.coverChecked || !copy.mediumPhotosChecked {

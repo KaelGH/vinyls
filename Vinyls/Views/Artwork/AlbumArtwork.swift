@@ -464,8 +464,10 @@ extension EnvironmentValues {
 
 extension View {
     /// Makes this list the viewport the albums' discs roll in and out of their sleeve against.
-    func discsRollViewport() -> some View {
-        modifier(DiscsRollViewport())
+    /// Without it, they stay out. `enabled` is not meant to change: the list would be another one.
+    @ViewBuilder
+    func discsRollViewport(enabled: Bool = true) -> some View {
+        if enabled { modifier(DiscsRollViewport()) } else { self }
     }
 }
 

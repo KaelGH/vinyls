@@ -552,7 +552,7 @@ struct ReleaseCatalogTests {
 
     private func container() throws -> ModelContainer {
         let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
-        return try ModelContainer(for: Album.self, configurations: ModelConfiguration(url: url))
+        return try ModelContainer(for: Album.self, AlbumCollection.self, configurations: ModelConfiguration(url: url))
     }
 
     @Test func coverOfADeletedAlbumIsEmpty() throws {
@@ -574,7 +574,7 @@ struct ReleaseCatalogTests {
 
     init() throws {
         let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
-        container = try ModelContainer(for: Album.self, configurations: ModelConfiguration(url: url))
+        container = try ModelContainer(for: Album.self, AlbumCollection.self, configurations: ModelConfiguration(url: url))
         undoManager.groupsByEvent = false
         history.undoManager = undoManager
     }
@@ -708,6 +708,84 @@ struct ReleaseCatalogTests {
         #expect(try JSONDecoder().decode(Track.self, from: saved).isLiked == nil)
     }
 
+    // MARK: Collections
+
+    private func collection(_ id: String) -> AlbumCollection? { CollectionHistory.collection(id, in: context) }
+
+    @discardableResult
+    private func addCollection(_ name: String = "Jazz", albums: [String] = []) -> String {
+        var copy = CollectionCopy(releaseIDs: albums)
+        copy.name = name
+        act { history.save(copy, in: context) }
+        return copy.collectionID
+    }
+
+    /// Undoing a deletion must not lose a new attribute.
+    @Test func copiesEveryAttributeOfACollection() {
+        let copied = Set(Mirror(reflecting: CollectionCopy()).children.compactMap(\.label))
+        let stored = Set(Schema([AlbumCollection.self]).entities[0].attributes.map(\.name))
+        #expect(copied == stored)
+    }
+
+    @Test func undoesTheCreationChangesAndDeletionOfACollection() throws {
+        let id = addCollection(albums: ["a"])
+        var copy = CollectionCopy(try #require(collection(id)))
+        copy.name = "Soul"
+        copy.coverData = Data([1])
+        copy.releaseIDs = ["b", "a"]
+        act { history.save(copy, in: context) }
+        act { history.delete(collection(id)!) }
+        #expect(collection(id) == nil)
+        undoManager.undo()
+        #expect(CollectionCopy(try #require(collection(id))) == copy)
+        #expect(history.lastCollectionChange?.kind == .shown)
+        undoManager.undo()
+        #expect(collection(id)?.name == "Jazz")
+        #expect(collection(id)?.coverData == nil)
+        #expect(collection(id)?.releaseIDs == ["a"])
+        undoManager.undo()
+        #expect(collection(id) == nil)
+        #expect(history.lastCollectionChange?.kind == .removed)
+        undoManager.redo()
+        undoManager.redo()
+        #expect(CollectionCopy(try #require(collection(id))) == copy)
+    }
+
+    @Test func anAlbumCanBeInSeveralCollections() throws {
+        let album = try addAlbum()
+        let jazz = addCollection(), soul = addCollection("Soul")
+        act {
+            history.setMembership(of: album, in: collection(jazz)!, to: true)
+            history.setMembership(of: album, in: collection(soul)!, to: true)
+        }
+        #expect(collection(jazz)?.albums(in: [album]).count == 1)
+        #expect(collection(soul)?.albums(in: [album]).count == 1)
+        // Chosen together, undone together.
+        undoManager.undo()
+        #expect(collection(jazz)?.releaseIDs == [])
+        #expect(collection(soul)?.releaseIDs == [])
+    }
+
+    @Test func aDeletedAlbumLeavesItsCollectionsAndComesBackInPlace() throws {
+        try addAlbum("a")
+        let album = try addAlbum("b")
+        try addAlbum("c")
+        let id = addCollection(albums: ["a", "b", "c"])
+        act { history.delete(album) }
+        #expect(collection(id)?.releaseIDs == ["a", "c"])
+        undoManager.undo()
+        #expect(collection(id)?.releaseIDs == ["a", "b", "c"])
+        undoManager.redo()
+        #expect(collection(id)?.releaseIDs == ["a", "c"])
+    }
+
+    @Test func deletingACollectionKeepsItsAlbums() throws {
+        try addAlbum()
+        let id = addCollection(albums: ["a"])
+        act { history.delete(collection(id)!) }
+        #expect(album() != nil)
+    }
+
     @Test func anEditWithoutChangeIsNoAction() throws {
         let album = try addAlbum()
         undoManager.removeAllActions()
@@ -745,7 +823,7 @@ struct ScrollTicksTests {
     private let container: ModelContainer
 
     init() throws {
-        container = try ModelContainer(for: Album.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        container = try ModelContainer(for: Album.self, AlbumCollection.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
     private func album(_ id: String = "a", tracks: [String]?) -> Album {
@@ -792,6 +870,25 @@ struct ScrollTicksTests {
         #expect(Set(sources).count == 3)
         #expect(sources[1] == AnyHashable(found[1].id))
         #expect(sources[2] == AnyHashable(found[0].album.persistentModelID))
+    }
+
+    @Test func aCollectionOpenBelowIsNotPiledUpAgain() {
+        let album = album("a", tracks: [])
+        let row = LibraryPage.album(AlbumPage(album)), inJazz = LibraryPage.album(AlbumPage(album, in: "jazz"))
+        #expect(AlbumPage(album).zoomSource != AlbumPage(album, in: "jazz").zoomSource)
+        #expect(AlbumPage(album, in: "soul").zoomSource != AlbumPage(album, in: "jazz").zoomSource)
+
+        var path = [row]
+        path.openCollection("jazz")
+        #expect(path == [row, .collection("jazz")])
+        path += [inJazz, .collection("soul")]
+        path.openCollection("jazz")
+        #expect(path == [row, .collection("jazz")])
+        path += [inJazz, .collection("soul")]
+        path.closeCollection("jazz")
+        #expect(path == [row])
+        path.closeCollection("jazz")
+        #expect(path == [row])
     }
 
     @Test func favoritesKeepTheirPositionInTheAlbum() {

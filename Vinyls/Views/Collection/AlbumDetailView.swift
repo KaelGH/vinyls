@@ -6,9 +6,10 @@ import SwiftUI
 struct AlbumDetailView: View {
     let album: Album
 
-    init(album: Album) {
+    /// `startsAsInList`: opened from a list where the discs roll with the scroll; else they were out.
+    init(album: Album, startsAsInList: Bool = true) {
         self.album = album
-        _startRollIn = State(initialValue: AlbumArtwork.listRollIn[album.persistentModelID] ?? 0)
+        _startRollIn = State(initialValue: startsAsInList ? AlbumArtwork.listRollIn[album.persistentModelID] ?? 0 : 0)
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,6 +22,7 @@ struct AlbumDetailView: View {
     @State private var isLoading = false
     @State private var loadError: String?
     @State private var editing = false
+    @State private var addingToCollection = false
 
     /// How far the discs roll out of the sleeve once the view is open, in cover sides…
     private static let rollOut: CGFloat = 0.25
@@ -44,6 +46,7 @@ struct AlbumDetailView: View {
                 Group {
                     info
                     tracks
+                    AlbumCollections(album: album)
                 }
                 .opacity(showsInfo ? 1 : 0)
                 .offset(y: showsInfo ? 0 : 16)
@@ -57,13 +60,20 @@ struct AlbumDetailView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .containerBackground(Color.appBackground, for: .navigation)
+        // Not shown, but listed by a long press on the back button of the next pages.
+        .navigationTitle(album.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit Discs", systemImage: "paintpalette") { editing = true }
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Edit Discs", systemImage: "paintpalette") { editing = true }
+                    Button("Add to a Collection", systemImage: "plus.square.on.square") { addingToCollection = true }
+                }
             }
         }
         .sheet(isPresented: $editing) { DiscEditor(album: album) }
+        .sheet(isPresented: $addingToCollection) { AddToCollectionSheet(album: album) }
         .onAppear(perform: appear)
         .onDisappear { tilt.stop() }
         .onChange(of: reduceMotion) { _, reduce in reduce ? tilt.stop() : tilt.start() }

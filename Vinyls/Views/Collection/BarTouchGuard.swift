@@ -16,12 +16,16 @@ extension View {
     func ignoresTapsBehindBars(bottomClearance: CGFloat = BarTouchGuard.bottomMargin) -> some View {
         overlay {
             GeometryReader { proxy in
-                VStack(spacing: 0) {
-                    TouchShield().frame(height: proxy.safeAreaInsets.top)
-                    Spacer(minLength: 0)
-                    TouchShield().frame(height: proxy.safeAreaInsets.bottom + bottomClearance)
+                // Placed from the edges of the safe area: a stack that ignores it stops short of the bottom
+                // of the screen over the keyboard, which raised the shield onto the search menu's last row.
+                ZStack(alignment: .top) {
+                    TouchShield()
+                        .frame(height: proxy.safeAreaInsets.top)
+                        .offset(y: -proxy.safeAreaInsets.top)
+                    TouchShield()
+                        .frame(height: proxy.safeAreaInsets.bottom + bottomClearance)
+                        .offset(y: proxy.size.height - bottomClearance)
                 }
-                .ignoresSafeArea()
             }
             .accessibilityHidden(true)
         }
