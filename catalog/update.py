@@ -8,7 +8,6 @@ Whatever fails leaves `current` as it was. The previous export stays until the n
 import gzip
 import hashlib
 import io
-import os
 import re
 import shutil
 import sqlite3
@@ -113,7 +112,6 @@ def build(name, checksum, folder):
     if download.sha256.hexdigest() != checksum:
         raise SystemExit("The export is damaged")
 
-    os.environ["SQLITE_TMPDIR"] = str(folder)
     db = sqlite3.connect(folder / "catalog.db")
     db.executescript((TOOLS / "finish_catalog.sql").read_text())
     db.close()

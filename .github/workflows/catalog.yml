@@ -29,6 +29,23 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: catalog
+          load: true
+          tags: tested
+      - name: Index as on the cluster, where only /data is writable
+        run: |
+          docker run --rm -i --read-only --tmpfs /data:uid=10001 --memory 512m tested python3 - <<'PYTHON'
+          import sqlite3
+          db = sqlite3.connect("/data/test.db")
+          db.executescript("""
+              PRAGMA temp_store = FILE;
+              PRAGMA cache_size = 10;
+              CREATE TABLE t AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300000) SELECT random() AS r FROM n;
+              CREATE INDEX t_r ON t(r);
+          """)
+          PYTHON
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: catalog
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/kaelgh/vinyls-catalog:${{ steps.version.outputs.tag }}
