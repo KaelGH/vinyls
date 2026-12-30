@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -115,6 +116,31 @@ class UpdateTests(unittest.TestCase):
             update.main()
         self.assertEqual(self.found(), 100)
         self.assertEqual(self.folders(), ["20260101-2", "20260101-3", "current"])
+
+    def test_one_update_at_a_time_even_after_a_kill(self):
+        script = (
+            "import sys, time, pathlib, catalog, update\n"
+            "catalog.FOLDER, update.SOURCE = pathlib.Path(sys.argv[1]), sys.argv[2]\n"
+            "update.build = lambda *_: (print('building', flush=True), time.sleep(60))\n"
+            "update.main()"
+        )
+        other = subprocess.Popen([sys.executable, "-c", script, catalog.FOLDER, update.SOURCE], cwd=HERE, stdout=subprocess.PIPE)
+        self.addCleanup(other.stdout.close)
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        self.assertEqual(other.stdout.readline(), b"building\n")
+        update.main()
+        self.assertEqual(self.folders(), ["20260101-2"])
+        other.kill()
+        other.wait()
+        update.main()
+        self.assertEqual(self.found(), 100)
+
+    def test_failure_lifts_the_lock(self):
+        with patch.object(update, "build", side_effect=SystemExit):
+            self.fails()
+        update.main()
+        self.assertEqual(self.found(), 100)
 
     def test_cut_download_resumes(self):
         Discogs.cuts = 5
