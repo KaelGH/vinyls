@@ -24,6 +24,8 @@ def setUpModule():
         CREATE TABLE bar(code INT,release INT);
         INSERT INTO release VALUES(42, NULL, 'Zorglüb', 'Essai', 2001, 'France', 'Test', 'ZT 1', 1, 2, 'LP, Reissue', 'Red');
         INSERT INTO release VALUES(43, NULL, 'Zorglüb', 'Autre', 2003, 'France', 'Test', 'ZT 2', 2, 1, 'Album', '');
+        INSERT INTO release SELECT value, NULL, 'Groupe', 'Commun rare', 1990, '', '', '', 1, 1, '', '' FROM json_each('[1,2,3,4,5,6,7,8,9]');
+        INSERT INTO release SELECT value, 7, 'Groupe', 'Commun connu', 1990, '', '', '', 3, 1, '', '' FROM json_each('[101,102,103]');
         INSERT INTO bar VALUES(123456789012, 42);
     """)
     db.executescript((Path(__file__).parent / "finish_catalog.sql").read_text())
@@ -52,6 +54,11 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.titles("releases?q=essai&artist=1"), [])
         self.assertEqual(self.titles("releases?q=zorglub&offset=25"), [])
         self.assertEqual(self.titles("releases?q=%22%29%20OR%20*"), [])
+        self.assertEqual(self.titles("releases?q=zorglub&format=vinyl"), ["Essai"])
+
+    def test_best_known_albums_are_read_first(self):
+        with patch.object(catalog, "CANDIDATES", 3):
+            self.assertEqual(self.titles("releases?q=commun"), ["Commun connu"] * 3)
 
     def test_shape_of_a_release(self):
         release = self.get("releases?barcode=123456789012")["releases"][0]
@@ -91,8 +98,10 @@ class ServerTests(unittest.TestCase):
     def test_slow_search_is_cut(self):
         with patch.object(catalog, "SLOWEST", -1):
             db = catalog.database()
-            with self.assertRaises(sqlite3.OperationalError):
+            with self.assertRaises(sqlite3.OperationalError) as cut:
                 db.execute("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT 9999999) SELECT max(i) FROM n").fetchone()
+        with patch.object(catalog, "by_text", side_effect=cut.exception), patch("sys.stderr"):
+            self.assertEqual(self.get("releases?q=love", 504), {"error": "slow"})
 
 
 if __name__ == "__main__":

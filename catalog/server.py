@@ -106,6 +106,8 @@ async def body(request):
 
 def failed(request, error):
     print(type(error).__name__, error, file=sys.stderr)
+    if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT:
+        return JSONResponse({"error": "slow"}, 504)
     return JSONResponse({"error": "unavailable"}, 503)
 
 
