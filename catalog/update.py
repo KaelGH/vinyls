@@ -26,6 +26,7 @@ TOOLS = Path(__file__).parent
 ATTEMPTS = 10
 PAUSE = 30
 SMALLEST = 0.98  # Of the number of records in use
+LAYOUT = 2  # Of the databases: raise it when it changes, to build them again from the same export
 
 
 class Download(io.RawIOBase):
@@ -143,22 +144,23 @@ def main():
     current = catalog.FOLDER / "current"
     in_use = current.resolve() if current.exists() else None
     day, name, checksum = latest()
-    if in_use and in_use.name >= day:
+    version = f"{day}-{LAYOUT}"
+    if in_use and in_use.name >= version:
         return print(f"{in_use.name} is up to date")
 
-    for folder in catalog.FOLDER.glob("[0-9]" * 8):
+    for folder in catalog.FOLDER.glob("[0-9]" * 8 + "*"):
         if not in_use or folder.name != in_use.name:
             shutil.rmtree(folder)
-    folder = catalog.FOLDER.resolve() / day
+    folder = catalog.FOLDER.resolve() / version
     folder.mkdir()
     build(name, checksum, folder)
     found = check(folder, in_use)
 
     pointer = catalog.FOLDER / "next"
     pointer.unlink(missing_ok=True)
-    pointer.symlink_to(day)
+    pointer.symlink_to(version)
     pointer.replace(current)
-    print(f"{day} in use: {found[0]} records, {found[1]} track lists")
+    print(f"{version} in use: {found[0]} records, {found[1]} track lists")
 
 
 if __name__ == "__main__":

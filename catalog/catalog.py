@@ -42,7 +42,7 @@ def database(name="catalog"):
         db.execute("PRAGMA mmap_size = 17179869184")
         setattr(local, name, (folder, db))
     deadline = time.monotonic() + SLOWEST
-    db.set_progress_handler(lambda: time.monotonic() > deadline, 100_000)
+    db.set_progress_handler(lambda: time.monotonic() > deadline, 2_000)
     return db
 
 
@@ -107,10 +107,10 @@ def ranked(folder, terms, kind, artist_only):
     compact = "".join(terms)
     if not artist_only and len(terms) > 1 and any(c.isdigit() for c in compact):
         match = f'{match} OR {{catno}} : "{compact}"'
-    where = {"vinyl": "AND r.format & 1", "cd": "AND r.format = 2"}.get(kind, "")
+    where = {"vinyl": "AND rowid & 1", "cd": "AND rowid & 3 = 2"}.get(kind, "")
     rows = database().execute(
-        f"SELECT {COLUMNS}, r.master FROM (SELECT rowid AS id FROM fts WHERE fts MATCH ? LIMIT 200000) f "
-        f"JOIN release r ON r.id = f.id WHERE 1 {where} ORDER BY r.pop DESC LIMIT {CANDIDATES}",
+        f"SELECT {COLUMNS}, r.master, r.rank FROM (SELECT rowid AS rank FROM fts WHERE fts MATCH ? {where} ORDER BY rowid LIMIT {CANDIDATES}) f "
+        "JOIN release r ON r.rank = f.rank",
         (match,),
     ).fetchall()
 
@@ -135,14 +135,14 @@ def ranked(folder, terms, kind, artist_only):
         return (seen[album] - 1) // 3
 
     turns = [turn(row) for row in rows]
-    return array("q", [row[0] for _, row in sorted(zip(turns, rows), key=lambda pair: pair[0])])
+    return array("q", [row[12] for _, row in sorted(zip(turns, rows), key=lambda pair: pair[0])])
 
 
 def by_text(text, kind, artist_only, offset):
     terms = tuple(words(text))
-    ids = ranked(installed(), terms, kind, artist_only) if terms else []
-    query = f"SELECT {COLUMNS} FROM release r WHERE r.id = ?"
-    return {"count": len(ids), "releases": [release(database().execute(query, (id,)).fetchone()) for id in ids[offset:offset + PAGE]]}
+    ranks = ranked(installed(), terms, kind, artist_only) if terms else []
+    query = f"SELECT {COLUMNS} FROM release r WHERE r.rank = ?"
+    return {"count": len(ranks), "releases": [release(database().execute(query, (rank,)).fetchone()) for rank in ranks[offset:offset + PAGE]]}
 
 
 def disc_number(position):

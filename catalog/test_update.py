@@ -99,15 +99,22 @@ class UpdateTests(unittest.TestCase):
         update.main()
         self.assertEqual(self.found(), 120)
         self.assertEqual(catalog.track_list(120)[0]["title"], "Premier")
-        self.assertEqual(self.folders(), ["20260101", "20260201", "current"])
+        self.assertEqual(self.folders(), ["20260101-2", "20260201-2", "current"])
         Discogs.exports["20260301"] = export(130)
         update.main()
-        self.assertEqual(self.folders(), ["20260201", "20260301", "current"])
+        self.assertEqual(self.folders(), ["20260201-2", "20260301-2", "current"])
 
     def test_same_export_is_not_built_again(self):
         update.main()
         with patch.object(update, "build", side_effect=AssertionError):
             update.main()
+
+    def test_new_layout_is_built_from_the_same_export(self):
+        update.main()
+        with patch.object(update, "LAYOUT", 3):
+            update.main()
+        self.assertEqual(self.found(), 100)
+        self.assertEqual(self.folders(), ["20260101-2", "20260101-3", "current"])
 
     def test_cut_download_resumes(self):
         Discogs.cuts = 5
