@@ -5,9 +5,11 @@
 Each export has its folder, and `current` points to the one in use: the servers follow it by themselves.
 Whatever fails leaves `current` as it was. The previous export stays until the next update.
 """
+import fcntl
 import gzip
 import hashlib
 import io
+import os
 import re
 import shutil
 import sqlite3
@@ -141,6 +143,19 @@ def check(folder, previous):
 
 
 def main():
+    """One at a time. The system lifts the lock when the process ends, however it ends."""
+    lock = os.open(catalog.FOLDER, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return print("Another update is running")
+        run()
+    finally:
+        os.close(lock)
+
+
+def run():
     current = catalog.FOLDER / "current"
     in_use = current.resolve() if current.exists() else None
     day, name, checksum = latest()
