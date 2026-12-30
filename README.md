@@ -31,8 +31,7 @@ kubectl -n vinyls create job --from=cronjob/vinyls-catalog-update first-update
 En local, sans contrôle d'accès, depuis `catalog/` :
 
 ```bash
-pip install -r requirements.txt
-CATALOG_OPEN=1 CATALOG_FOLDER=<dossier contenant current/> uvicorn server:app --port 8765
+CATALOG_OPEN=1 CATALOG_FOLDER=<dossier contenant current/> uv run uvicorn server:app --port 8765
 ```
 
-Tests : `pip install httpx2`, puis `python3 -m unittest`
+Tests : `uv run python -m unittest`. Mettre à jour les dépendances : `uv lock --upgrade`
