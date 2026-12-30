@@ -1,5 +1,6 @@
 *
-!requirements.txt
+!pyproject.toml
+!uv.lock
 !*.py
 !build_*.c
 !finish_catalog.sql

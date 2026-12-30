@@ -1,0 +1,18 @@
+[project]
+name = "vinyls-catalog"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = [
+    "cbor2",
+    "cryptography",
+    "httptools",
+    "starlette",
+    "uvicorn",
+    "uvloop",
+]
+
+[dependency-groups]
+dev = ["httpx2"]
+
+[tool.uv]
+package = false
