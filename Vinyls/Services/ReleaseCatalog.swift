@@ -87,8 +87,7 @@ actor CatalogClient {
                 token = try await access.newToken()
                 (data, status) = try await load(url)
             }
-            // Access refused, too many requests or a broken server: no use insisting.
-            if [401, 403, 429].contains(status) || status >= 500 { throw CatalogError.unavailable }
+            if Self.isUnavailable(status) { throw CatalogError.unavailable }
             unavailableUntil = nil
             return status == 200 ? data : nil
         } catch {
@@ -97,6 +96,12 @@ actor CatalogClient {
             unavailableUntil = .now + .seconds(30)
             return nil
         }
+    }
+
+    /// Access refused, too many requests or a broken server: no use insisting. A search cut for being
+    /// too slow (504) says nothing of the next ones.
+    nonisolated static func isUnavailable(_ status: Int) -> Bool {
+        [401, 403, 429].contains(status) || (status >= 500 && status != 504)
     }
 
     private func load(_ url: URL) async throws -> (Data, Int) {

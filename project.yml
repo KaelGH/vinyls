@@ -39,7 +39,7 @@ targets:
         INFOPLIST_FILE: Vinyls/Info.plist
         # Server of the record catalogue (see catalog/), in HTTPS. Empty: MusicBrainz only.
         # Debug builds also accept a computer of the local network: CATALOG_HOST=<name>.local:8765
-        CATALOG_HOST: ""
+        CATALOG_HOST: vinyls.kaelgh.com
         INFOPLIST_KEY_CFBundleDisplayName: Vinyls
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSCameraUsageDescription: "Vinyls uses the camera to scan the barcode of your records and photograph their covers and labels."
