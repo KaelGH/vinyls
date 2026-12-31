@@ -469,6 +469,12 @@ struct ReleaseCatalogTests {
         #expect(CatalogClient.url(host: "mac.local:8765")?.absoluteString == "http://mac.local:8765/api/v0r1")
     }
 
+    @Test func aSlowSearchDoesNotStopTheCatalog() {
+        #expect(!CatalogClient.isUnavailable(504))
+        #expect([401, 403, 429, 500, 503].allSatisfy(CatalogClient.isUnavailable))
+        #expect(!CatalogClient.isUnavailable(200))
+    }
+
     @Test func readsCatalogRelease() throws {
         let release = try releases(halsey)[0]
         #expect(release.artistName == "Halsey")
