@@ -482,7 +482,7 @@
 				CATALOG_HOST = vinyls.kaelgh.com;
 				CODE_SIGN_ENTITLEMENTS = Vinyls/Vinyls.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Vinyls/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
@@ -534,7 +534,7 @@
 				CATALOG_HOST = vinyls.kaelgh.com;
 				CODE_SIGN_ENTITLEMENTS = Vinyls/Vinyls.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Vinyls/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Vinyls;
