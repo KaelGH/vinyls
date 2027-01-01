@@ -18,7 +18,7 @@ nonisolated enum SearchToken: String, CaseIterable, Identifiable, Hashable, Send
 
     var systemImage: String {
         switch self {
-        case .collection: "music.note.square.stack"
+        case .collection: albumsSymbol
         case .vinyl: "record.circle"
         case .cd: "opticaldisc"
         case .artist: "music.mic"

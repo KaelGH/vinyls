@@ -139,7 +139,7 @@ struct DiscEditor: View {
                         save()
                         dismiss()
                     }
-                    .buttonStyle(.glassProminent)
+                    .glassButton(prominent: true)
                 }
             }
         }

@@ -107,7 +107,7 @@ struct CollectionEditor: View {
                         dismiss()
                         onSaved()
                     }
-                    .buttonStyle(.glassProminent)
+                    .glassButton(prominent: true)
                     .disabled(name.isEmpty)
                 }
             }
@@ -161,7 +161,7 @@ struct AddToCollectionSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { save() }
-                        .buttonStyle(.glassProminent)
+                        .glassButton(prominent: true)
                 }
             }
             .sheet(isPresented: $isCreating) {

@@ -80,11 +80,11 @@ struct ReleasePicker: View {
                         dismiss()
                         onSearch()
                     }
-                    .buttonStyle(.glassProminent)
+                    .glassButton(prominent: true)
                     Button("Add Manually", systemImage: "square.and.pencil") { addingManually = true }
                 } else {
                     Button("Add Manually", systemImage: "square.and.pencil") { addingManually = true }
-                        .buttonStyle(.glassProminent)
+                        .glassButton(prominent: true)
                 }
             }
         case .loaded(let results):

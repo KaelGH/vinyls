@@ -1180,6 +1180,16 @@
         }
       }
     },
+    "Section Index" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index des sections"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "fr" : {

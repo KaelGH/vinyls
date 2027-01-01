@@ -52,11 +52,11 @@ struct SearchTokenMenu: View {
             .frame(minWidth: minWidth, alignment: .leading)
             // Hug the rows: as wide as the longest one.
             .fixedSize(horizontal: true, vertical: false)
-            .glassEffect(.regular, in: .rect(cornerRadius: 24))
+            .glassPanel(cornerRadius: 24)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             // The bottom safe area stops at the keyboard, under the floating search field: clear it.
-            .padding(.bottom, searchFieldClearance)
+            .padding(.bottom, isSearchFieldAtBottom ? searchFieldClearance : BarTouchGuard.bottomMargin)
         }
     }
 
@@ -91,7 +91,7 @@ struct SearchTokenMenu: View {
         case .collection(let completion):
             switch completion.kind {
             case .artist: "music.mic"
-            case .title: "music.note.square.stack"
+            case .title: albumsSymbol
             case .track: "music.note"
             }
         case .scoped(let token): token.systemImage

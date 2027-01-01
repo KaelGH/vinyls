@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 
+@available(iOS 26, *)
 extension View {
     /// Adds a barcode button between the search field and its close button. The bar belongs to the
     /// system (`searchable` in a search tab) and takes no other item, so the button joins it in UIKit.
@@ -12,6 +13,7 @@ extension View {
 /// Finds the bar once the field is edited: the button then comes out of the close button. It goes back
 /// into it while there is something in the field being edited, to leave it the room. It only reads
 /// public UIView properties: if iOS builds the bar differently one day, there is simply no button.
+@available(iOS 26, *)
 private struct SearchBarcodeButton: UIViewRepresentable {
     let isSearching: Bool
     let isEmpty: Bool
@@ -531,6 +533,7 @@ private struct SearchBarcodeButton: UIViewRepresentable {
 }
 
 /// Lets the touches beside its shapes through.
+@available(iOS 26, *)
 private final class GlassContainer: UIVisualEffectView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let view = super.hitTest(point, with: event)

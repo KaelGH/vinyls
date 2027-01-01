@@ -97,7 +97,7 @@ struct GuidedCamera: View {
                     .labelStyle(.iconOnly)
                     .font(.title3)
                     .frame(width: 30, height: 30)
-                    .buttonStyle(.glass)
+                    .glassButton()
                     .buttonBorderShape(.circle)
                 Spacer()
             }
@@ -108,12 +108,12 @@ struct GuidedCamera: View {
                     Button("Retake", systemImage: "arrow.counterclockwise") {
                         withAnimation { self.review = nil }
                     }
-                    .buttonStyle(.glass)
+                    .glassButton()
                     Button("Use Photo", systemImage: "checkmark") {
                         onCapture(review.jpeg)
                         dismiss()
                     }
-                    .buttonStyle(.glassProminent)
+                    .glassButton(prominent: true)
                 }
                 .controlSize(.large)
                 .frame(height: 84)
@@ -142,7 +142,7 @@ struct GuidedCamera: View {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             Button("Cancel") { dismiss() }
         }
         .environment(\.colorScheme, .dark)

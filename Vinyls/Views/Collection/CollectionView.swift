@@ -69,8 +69,14 @@ struct CollectionView: View {
     private var foldsAlbums: Bool { isSearchTab || isSearching }
 
     var body: some View {
+        // Not inside the reader: on iOS 18 it is updated alone when an album changes, and crashes
+        // as `albums` is fetched again there.
+        let sections = showsFavorites ? [] : foldsAlbums ? Self.merged(makeSections()) : makeSections()
+        let favorites = showsFavorites ? makeFavoriteSections() : []
+        let tracks = isSearching ? foundTracks : []
+
         ScrollViewReader { proxy in
-            list(proxy).task(id: revealing?.releaseID) {
+            list(proxy, sections, favorites, tracks).task(id: revealing?.releaseID) {
                 guard let album = revealing else { return }
                 content = .albums
                 do {
@@ -118,19 +124,16 @@ struct CollectionView: View {
     }
 
     @ViewBuilder
-    private func list(_ proxy: ScrollViewProxy) -> some View {
-        let sections = showsFavorites ? [] : foldsAlbums ? Self.merged(makeSections()) : makeSections()
-        let favorites = showsFavorites ? makeFavoriteSections() : []
-        let tracks = isSearching ? foundTracks : []
-
+    private func list(
+        _ proxy: ScrollViewProxy, _ sections: [AlbumSection], _ favorites: [TrackSection], _ tracks: [FoundTrack]
+    ) -> some View {
         List {
             ForEach(sections) { section in
                 Section {
                     ForEach(foldsAlbums && !showsAlbums ? [] : section.albums) { album in
-                        NavigationLink(value: LibraryPage.album(AlbumPage(album))) {
+                        RowLink(value: .album(AlbumPage(album))) {
                             AlbumRow(album: album, zoomNamespace: zoom, showsBarcode: isBarcodeTyped)
                         }
-                        .navigationLinkIndicatorVisibility(.hidden)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             // 32 pt between albums like the mockups, mostly below: List rows clip their
@@ -147,7 +150,7 @@ struct CollectionView: View {
                         ResultsSectionHeader(title: "Albums", count: section.albums.count, isExpanded: $showsAlbums)
                     }
                 }
-                .sectionIndexLabel(section.indexLabel)
+                .indexLabel(section.indexLabel)
             }
             ForEach(favorites) { section in
                 Section {
@@ -155,7 +158,7 @@ struct CollectionView: View {
                 }
                 // Rows already have one below.
                 .listSectionSeparator(.hidden, edges: .top)
-                .sectionIndexLabel(section.indexLabel)
+                .indexLabel(section.indexLabel)
             }
             if !tracks.isEmpty {
                 FoundTracksSection(tracks: tracks, query: search.query, zoomNamespace: zoom) { found in
@@ -177,10 +180,19 @@ struct CollectionView: View {
         .discsRollViewport(enabled: !isSearchTab)
         // The list is transparent: the app background (RootView) shows through.
         .scrollContentBackground(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .softScrollEdges([.top, .bottom])
         // While searching, the keyboard goes away as soon as the results scroll, as in Photos.
         .scrollDismissesKeyboard(.immediately)
-        .listSectionIndexVisibility((showsFavorites ? favoriteSort.usesIndex : sort.usesIndex) ? .visible : .hidden)
+        .sectionIndex(
+            sections.compactMap(\.indexLabel) + favorites.compactMap(\.indexLabel),
+            isVisible: showsFavorites ? favoriteSort.usesIndex : sort.usesIndex
+        ) { label in
+            if let album = sections.first(where: { $0.indexLabel == label })?.albums.first {
+                proxy.scrollTo(album.id, anchor: .top)
+            } else if let track = favorites.first(where: { $0.indexLabel == label })?.tracks.first {
+                proxy.scrollTo(track.id, anchor: .top)
+            }
+        }
         .steadySectionIndex()
         .animation(.default, value: sort)
         .animation(.default, value: favoriteSort)
@@ -225,7 +237,7 @@ struct CollectionView: View {
                         .fixedSize()
                         .accessibilityAddTraits(.isHeader)
                 }
-                .sharedBackgroundVisibility(.hidden)
+                .withoutSharedBackground()
             }
             ToolbarItem(placement: .topBarTrailing) { filterMenu }
         }
@@ -372,10 +384,9 @@ struct CollectionView: View {
 
     private func favoriteRow(_ found: FoundTrack) -> some View {
         let remove = { withAnimation { CollectionHistory.shared.toggleLike(at: found.id.index, of: found.album) } }
-        return NavigationLink(value: LibraryPage.album(AlbumPage(found.album, from: found.id))) {
+        return RowLink(value: .album(AlbumPage(found.album, from: found.id))) {
             FavoriteTrackRow(found: found, zoomNamespace: zoom, onRemove: remove)
         }
-        .navigationLinkIndicatorVisibility(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 28))
         .swipeActions { Button("Remove", systemImage: "heart.slash", action: remove).tint(.red) }
@@ -428,13 +439,13 @@ struct CollectionView: View {
                 }
             } else {
                 ContentUnavailableView {
-                    Label("No Records Yet", systemImage: "music.note.square.stack")
+                    Label("No Records Yet", systemImage: albumsSymbol)
                 } description: {
                     Text("Scan the barcode of a vinyl or a CD to add it to your collection.")
                 } actions: {
                     if let onScan {
                         Button("Scan a Barcode", systemImage: "barcode.viewfinder", action: onScan)
-                            .buttonStyle(.glassProminent)
+                            .glassButton(prominent: true)
                     }
                 }
             }

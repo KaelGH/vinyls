@@ -58,7 +58,7 @@ struct AlbumDetailView: View {
         // Rounded: the zoom measures 375.0000000000001 for 375, and the artwork sized from it would
         // change the measure again, endlessly.
         .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width = $0 }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .softScrollEdges(.top)
         .containerBackground(Color.appBackground, for: .navigation)
         // Not shown, but listed by a long press on the back button of the next pages.
         .navigationTitle(album.title)

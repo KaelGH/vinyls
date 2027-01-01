@@ -31,7 +31,7 @@ struct CollectionsView: View {
             .padding(.top, 8)
             .padding(.bottom, BarTouchGuard.bottomMargin)
         }
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .softScrollEdges([.top, .bottom])
         .overlay {
             if collections.isEmpty {
                 ContentUnavailableView {
@@ -40,7 +40,7 @@ struct CollectionsView: View {
                     Text("Group albums the way you like: by mood, by shelf, by genre…")
                 } actions: {
                     Button("New Collection", systemImage: "plus") { isCreating = true }
-                        .buttonStyle(.glassProminent)
+                        .glassButton(prominent: true)
                 }
             }
         }
@@ -56,7 +56,7 @@ struct CollectionsView: View {
                     .fixedSize()
                     .accessibilityAddTraits(.isHeader)
             }
-            .sharedBackgroundVisibility(.hidden)
+            .withoutSharedBackground()
             ToolbarItem(placement: .topBarTrailing) {
                 Button("New Collection", systemImage: "plus") { isCreating = true }
             }
@@ -130,10 +130,9 @@ struct CollectionPage: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 4, leading: 24, bottom: 20, trailing: 24))
             ForEach(members) { album in
-                NavigationLink(value: LibraryPage.album(AlbumPage(album, in: collection.collectionID))) {
+                RowLink(value: .album(AlbumPage(album, in: collection.collectionID))) {
                     AlbumRow(album: album, zoomNamespace: zoom, collectionID: collection.collectionID)
                 }
-                .navigationLinkIndicatorVisibility(.hidden)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 // Same as in `CollectionView`.
@@ -151,16 +150,16 @@ struct CollectionPage: View {
         .scrollTicks(enabled: true)
         .discsRollViewport()
         .scrollContentBackground(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .softScrollEdges([.top, .bottom])
         .overlay {
             if members.isEmpty {
                 ContentUnavailableView {
-                    Label("Empty Collection", systemImage: "music.note.square.stack")
+                    Label("Empty Collection", systemImage: albumsSymbol)
                 } description: {
                     Text("Add albums from here, or touch and hold one in your list of albums.")
                 } actions: {
                     Button("Add Albums", systemImage: "plus") { isEditing = true }
-                        .buttonStyle(.glassProminent)
+                        .glassButton(prominent: true)
                 }
             }
         }

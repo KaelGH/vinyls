@@ -112,7 +112,7 @@ struct ScanView: View {
                         Text("Search for the record by title, artist or the barcode printed on its back.")
                     } actions: {
                         Button("Search", systemImage: "magnifyingglass", action: onSearch)
-                            .buttonStyle(.glassProminent)
+                            .glassButton(prominent: true)
                     }
                 }
             }

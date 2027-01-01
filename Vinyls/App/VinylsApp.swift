@@ -52,8 +52,18 @@ struct RootView: View {
         // Only the menu's appearance is animated, not the field (see `pick`).
         return ZStack(alignment: .bottom) {
             // Keeps the last rows clear of the floating field when the menu isn't there to do it.
-            if isKeyboardVisible {
+            if isKeyboardVisible, isSearchFieldAtBottom {
                 Color.clear.frame(height: searchFieldClearance)
+            }
+            // On iOS 18 nothing fits beside the field, and its bar hides while searching.
+            if !isSearchFieldAtBottom, isSearching, searchText.isEmpty, searchTokens.isEmpty {
+                Button { isScanning = true } label: {
+                    Label("Scan a Barcode", systemImage: "barcode.viewfinder")
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 12)
+                        .glassPanel(cornerRadius: 24)
+                }
+                .padding(.bottom, BarTouchGuard.bottomMargin)
             }
             if isVisible {
                 SearchTokenMenu(query: searchText, tokens: searchTokens) { pick($0) }
@@ -156,7 +166,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Albums", systemImage: "music.note.square.stack.fill", value: .albums) {
+            Tab("Albums", systemImage: albumsSymbol + ".fill", value: .albums) {
                 NavigationStack(path: $albumsPath) {
                     CollectionView(onScan: { isScanning = true }, revealing: addedAlbum) { album in
                         addedAlbum = nil
@@ -183,9 +193,9 @@ struct RootView: View {
                         .containerBackground(Color.appBackground, for: .navigation)
                         .safeAreaInset(edge: .bottom) { tokenMenu }
                         // As in Photos: the blur would jump ahead of the bar, which moves with the keyboard.
-                        .scrollEdgeEffectHidden(true, for: .bottom)
+                        .withoutBottomScrollEdge()
                         // After the menu's inset, so the rows beside the menu keep working.
-                        .ignoresTapsBehindBars(bottomClearance: isKeyboardVisible ? searchFieldClearance : BarTouchGuard.bottomMargin)
+                        .ignoresTapsBehindBars(bottomClearance: isKeyboardVisible && isSearchFieldAtBottom ? searchFieldClearance : BarTouchGuard.bottomMargin)
                 }
                 .environment(\.openCollection) { searchPath.openCollection($0) }
                 // Search context (Albums, Vinyl, CD, Artist) shown as tokens at the start of the
@@ -201,7 +211,7 @@ struct RootView: View {
                 .onSubmit(of: .search) { menuClosedFor = searchScope }
                 // As in Messages: swiping down from the field lowers the keyboard.
                 .keyboardSwipeDownDismiss()
-                .searchBarcodeButton(isSearching: isSearching, isEmpty: searchText.isEmpty && searchTokens.isEmpty, isCovered: !searchPath.isEmpty) { isScanning = true }
+                .searchBarcode(isSearching: isSearching, isEmpty: searchText.isEmpty && searchTokens.isEmpty, isCovered: !searchPath.isEmpty) { isScanning = true }
                 .onChange(of: searchTokens) { SearchTokenFont.match() }
                 .onChange(of: dynamicTypeSize) { SearchTokenFont.match() }
             }
@@ -210,8 +220,7 @@ struct RootView: View {
         // root: the navigation containers use it instead of their default black, and it is what shows
         // through the translucent keyboard and bars (under the keyboard too).
         .background(Color.appBackground, ignoresSafeAreaEdges: .all)
-        .tabViewSearchActivation(.searchTabSelection)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .searchTabBar()
         .undoResponder()
         .fullScreenCover(isPresented: $isScanning) {
             ScanView(onSearch: openSearch, onImported: show)
@@ -226,7 +235,7 @@ struct RootView: View {
             if let change { follow(change) }
         }
         .onChange(of: selection) { _, tab in
-            if tab != .search { lastDestination = tab }
+            if tab != .search { lastDestination = tab } else if !isSearchFieldAtBottom { isSearching = true }
         }
         .onChange(of: isSearching) { _, searching in
             // Cancel: leave search and return where the user was.
